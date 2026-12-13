@@ -1,0 +1,1616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Britannia Numismatics — UK Coin & Banknote Scanner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Cinzel', 'serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            royal: {
+              950: '#070B14',
+              900: '#0F172A',
+              800: '#1E293B',
+              700: '#334155',
+            },
+            brass: {
+              300: '#FDE68A',
+              400: '#FBBF24',
+              500: '#D4AF37',
+              600: '#B48A1E',
+              700: '#926C10',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom animations for scanner laser & royal numismatic sheen */
+    @keyframes scanLine {
+      0% { top: 6%; opacity: 0.2; }
+      50% { top: 90%; opacity: 1; }
+      100% { top: 6%; opacity: 0.2; }
+    }
+    .animate-scan-laser {
+      animation: scanLine 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    @keyframes pulseGold {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.4); }
+      50% { box-shadow: 0 0 22px 4px rgba(212, 175, 55, 0.25); }
+    }
+    .glow-brass {
+      animation: pulseGold 3s infinite;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0F172A;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #D4AF37;
+    }
+
+    .coin-shimmer {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.16) 0%, rgba(255, 255, 255, 0.04) 50%, rgba(212, 175, 55, 0.12) 100%);
+    }
+  </style>
+</head>
+<body class="bg-royal-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-brass-500 selection:text-royal-950">
+
+  <!-- Notification Toast Banner -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 bg-royal-900/95 backdrop-blur-md border-b border-brass-500/25 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-gradient-to-br from-brass-400 via-brass-500 to-brass-700 p-0.5 shadow-md flex-shrink-0">
+          <div class="w-full h-full rounded-full bg-royal-900 flex items-center justify-center border border-brass-300/40">
+            <!-- Crown / Lion Emblem SVG -->
+            <svg class="w-6 h-6 text-brass-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 18h18M4 15l2-9 6 4 6-4 2 9H4z" />
+              <circle cx="12" cy="6" r="1.2" fill="currentColor" />
+              <circle cx="5.5" cy="5.5" r="1" fill="currentColor" />
+              <circle cx="18.5" cy="5.5" r="1" fill="currentColor" />
+            </svg>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-serif text-base sm:text-xl font-bold tracking-wider text-white">BRITANNIA <span class="text-brass-400">NUMISMATICS</span></h1>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-widest bg-brass-500/15 text-brass-300 border border-brass-500/30">
+              AI Mint Valuator
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-400 hidden sm:block">Royal Mint Error, Mintage & Serial Number Intelligence</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center bg-royal-950/90 p-1 rounded-xl border border-slate-800" aria-label="Primary Tabs">
+        <button onclick="switchTab('scanner')" id="tab-scanner" class="tab-btn flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-brass-500 text-royal-950 shadow">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9V6a3 3 0 013-3h3m6 0h3a3 3 0 013 3v3m0 6v3a3 3 0 01-3 3h-3m-6 0H6a3 3 0 01-3-3v-3" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          <span>AI Scanner</span>
+        </button>
+        <button onclick="switchTab('guide')" id="tab-guide" class="tab-btn flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+          <span>Rarity Guide</span>
+        </button>
+        <button onclick="switchTab('vault')" id="tab-vault" class="tab-btn flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+          <span>My Vault</span>
+          <span id="vaultBadgeCount" class="ml-0.5 px-1.5 py-0.2 text-[10px] rounded-full bg-brass-500/20 text-brass-300 border border-brass-500/30 font-mono">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- =================================================================== -->
+    <!-- VIEW 1: AI SCANNER & VALUATOR                                       -->
+    <!-- =================================================================== -->
+    <section id="view-scanner" class="space-y-6">
+      <!-- Top Intro & Demo Presets Bar -->
+      <div class="bg-royal-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h2 class="font-serif text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-brass-400"></span>
+              Scan UK Coin or Polymer Banknote
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1">
+              Capture a clear photo, upload an image, or select a <strong class="text-brass-300">Demo Specimen</strong> below to run instant AI valuation &amp; error diagnostics.
+            </p>
+          </div>
+
+          <!-- Demo Scan Preset Selector -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <label for="demoPresetSelect" class="text-xs font-semibold uppercase tracking-wider text-brass-400 whitespace-nowrap">
+              Demo Scan Preset:
+            </label>
+            <div class="flex gap-2">
+              <select id="demoPresetSelect" class="bg-royal-950 border border-slate-700 hover:border-brass-500/60 text-slate-100 text-xs sm:text-sm rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-brass-500/50 transition-all min-w-[220px]">
+                <option value="">-- Choose a Rare UK Specimen --</option>
+                <option value="kew2009">2009 Kew Gardens 50p (Ultra Rare)</option>
+                <option value="newpence1983">1983 "New Pence" 2p Mule Error</option>
+                <option value="aquatics2011">2011 Olympic Aquatics 50p (Lines Over Face)</option>
+                <option value="newton2017">2017 Sir Isaac Newton 50p (Low Mintage)</option>
+                <option value="austenAA01">Jane Austen £10 Note (AA01 Prefix)</option>
+                <option value="charles5">King Charles III £5 Note (First Issue)</option>
+              </select>
+              <button onclick="loadDemoPreset()" class="px-4 py-2.5 rounded-xl bg-brass-500/15 hover:bg-brass-500/25 text-brass-300 border border-brass-500/40 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
+                Load Demo
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Two-Column Workspace: Left = Viewport/Capture, Right = Valuation Report -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- LEFT COLUMN: Camera & Upload Scanner Viewport (5 cols on lg) -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-royal-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
+            <!-- Viewport Header -->
+            <div class="px-4 py-3 bg-royal-950/70 border-b border-slate-800 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span id="scannerStatusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                <span id="scannerStatusText" class="text-xs font-mono uppercase tracking-wider text-slate-300">Ready for Capture</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="flipCameraBtn" onclick="toggleCameraFacing()" class="hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 flex items-center gap-1 transition-colors" title="Switch Front/Rear Camera">
+                  <svg class="w-3.5 h-3.5 text-brass-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
+                  <span>Flip</span>
+                </button>
+                <button id="clearImageBtn" onclick="resetScanner()" class="hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-950/70 hover:text-rose-300 text-xs text-slate-300 transition-colors">
+                  Clear
+                </button>
+              </div>
+            </div>
+
+            <!-- Interactive Reticle / Media Preview Stage -->
+            <div class="relative aspect-square w-full bg-royal-950 flex items-center justify-center overflow-hidden select-none">
+              <!-- Live Video Element -->
+              <video id="cameraVideo" autoplay playsinline muted class="hidden w-full h-full object-cover"></video>
+
+              <!-- Captured / Uploaded / Demo Image Preview -->
+              <img id="previewImage" alt="Scanned UK Coin or Banknote Preview" class="hidden w-full h-full object-contain p-3" />
+
+              <!-- Empty State Placeholder -->
+              <div id="emptyViewportState" class="text-center p-6 max-w-xs mx-auto z-10">
+                <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-royal-900 border-2 border-dashed border-brass-500/40 flex items-center justify-center">
+                  <svg class="w-9 h-9 text-brass-400/80" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="9" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v10m-3-7h4.5a2 2 0 010 4H9" />
+                  </svg>
+                </div>
+                <p class="font-serif text-sm font-bold text-slate-200">Place Coin or Note in Frame</p>
+                <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
+                  Ensure good lighting so the date, mint mark, portrait, or banknote serial prefix is crisp and legible.
+                </p>
+              </div>
+
+              <!-- Viewfinder Reticle Overlay -->
+              <div class="pointer-events-none absolute inset-5 sm:inset-7 border border-brass-400/30 rounded-2xl">
+                <!-- Corner Brackets -->
+                <div class="absolute -top-0.5 -left-0.5 w-6 h-6 border-t-2 border-l-2 border-brass-400 rounded-tl-lg"></div>
+                <div class="absolute -top-0.5 -right-0.5 w-6 h-6 border-t-2 border-r-2 border-brass-400 rounded-tr-lg"></div>
+                <div class="absolute -bottom-0.5 -left-0.5 w-6 h-6 border-b-2 border-l-2 border-brass-400 rounded-bl-lg"></div>
+                <div class="absolute -bottom-0.5 -right-0.5 w-6 h-6 border-b-2 border-r-2 border-brass-400 rounded-br-lg"></div>
+
+                <!-- Circular Coin Alignment Guide -->
+                <div class="absolute inset-0 flex items-center justify-center">
+                  <div class="w-44 h-44 sm:w-52 sm:h-52 rounded-full border border-dashed border-brass-400/25"></div>
+                </div>
+              </div>
+
+              <!-- Animated Laser Line (Shown while scanning with Gemini AI) -->
+              <div id="scanningOverlay" class="hidden absolute inset-0 bg-royal-950/65 backdrop-blur-[2px] z-20 flex flex-col items-center justify-center">
+                <div class="absolute left-4 right-4 h-0.5 bg-gradient-to-r from-transparent via-brass-400 to-transparent shadow-[0_0_15px_#FBBF24] animate-scan-laser"></div>
+                <div class="bg-royal-900/95 border border-brass-500/40 px-5 py-3.5 rounded-2xl text-center shadow-2xl">
+                  <div class="w-7 h-7 mx-auto mb-2 border-2 border-brass-400 border-t-transparent rounded-full animate-spin"></div>
+                  <p class="font-serif text-xs font-bold tracking-wider text-brass-300 uppercase">Examining Specimen...</p>
+                  <p class="text-[11px] text-slate-400 mt-0.5">Checking Royal Mint dies, mintage &amp; errors</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Hidden Canvas for Frame Capture & Demo Rendering -->
+            <canvas id="captureCanvas" class="hidden"></canvas>
+
+            <!-- Action Controls Footer -->
+            <div class="p-4 bg-royal-900 border-t border-slate-800 space-y-3">
+              <!-- Camera Active Capture Button -->
+              <div id="cameraActiveControls" class="hidden grid grid-cols-2 gap-2.5">
+                <button onclick="capturePhotoFromVideo()" class="col-span-2 py-3 px-4 rounded-xl bg-gradient-to-r from-brass-500 to-brass-400 hover:from-brass-400 hover:to-brass-300 text-royal-950 font-bold text-sm shadow-lg flex items-center justify-center gap-2 transition-all">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="9" />
+                    <circle cx="12" cy="12" r="3" fill="currentColor" />
+                  </svg>
+                  <span>Snap Photo &amp; Analyze</span>
+                </button>
+                <button onclick="stopCamera()" class="col-span-2 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition-colors">
+                  Cancel Camera
+                </button>
+              </div>
+
+              <!-- Default Start Camera / Upload Controls -->
+              <div id="defaultInputControls" class="grid grid-cols-2 gap-2.5">
+                <button onclick="startCamera()" class="py-3 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all">
+                  <svg class="w-4 h-4 text-brass-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                    <circle cx="12" cy="13" r="3" />
+                  </svg>
+                  <span>Use Camera</span>
+                </button>
+
+                <label for="fileUploadInput" class="cursor-pointer py-3 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all">
+                  <svg class="w-4 h-4 text-brass-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                  </svg>
+                  <span>Upload Photo</span>
+                  <input id="fileUploadInput" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
+                </label>
+              </div>
+
+              <!-- Primary Analyze Trigger Button -->
+              <button id="analyzeSpecimenBtn" onclick="analyzeCurrentSpecimen()" disabled class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-brass-600 via-brass-500 to-brass-400 disabled:from-slate-800 disabled:via-slate-800 disabled:to-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed text-royal-950 font-bold text-sm sm:text-base shadow-lg transition-all flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                </svg>
+                <span>Identify &amp; Valuate Specimen</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick Photography Tip Card -->
+          <div class="bg-royal-900/60 border border-slate-800/90 rounded-2xl p-4 flex items-start gap-3">
+            <div class="p-2 rounded-lg bg-brass-500/10 text-brass-400 flex-shrink-0 mt-0.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <div class="text-xs text-slate-400 leading-relaxed">
+              <strong class="text-slate-200">Pro Grading Tip:</strong> For coins like the <span class="text-brass-300">2008 Undated 20p</span> or <span class="text-brass-300">£2 Edge Error</span>, photograph the obverse (portrait) or rim inscription clearly. For polymer notes, ensure the bottom-right or vertical serial number prefix (e.g. <span class="font-mono text-slate-200">AA01</span>) is visible.
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: AI Valuation Report & Breakdown (7 cols on lg) -->
+        <div class="lg:col-span-7">
+          <!-- Placeholder Before Scan -->
+          <div id="resultPlaceholder" class="bg-royal-900/70 border border-slate-800 rounded-2xl p-8 sm:p-12 text-center shadow-xl">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-royal-950 border border-brass-500/30 flex items-center justify-center text-brass-400">
+              <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+              </svg>
+            </div>
+            <h3 class="font-serif text-lg sm:text-xl font-bold text-white">Numismatic Appraisal Dossier</h3>
+            <p class="text-xs sm:text-sm text-slate-400 max-w-md mx-auto mt-2 leading-relaxed">
+              Scan or upload a UK coin or banknote to generate an automated Royal Mint appraisal including mintage rarity, error detection, and circulating vs. mint GBP (£) valuation.
+            </p>
+            <div class="mt-6 flex flex-wrap justify-center gap-2 text-[11px] text-slate-400">
+              <span class="px-3 py-1 rounded-full bg-royal-950 border border-slate-800">50p Commemoratives</span>
+              <span class="px-3 py-1 rounded-full bg-royal-950 border border-slate-800">£2 Edge Errors</span>
+              <span class="px-3 py-1 rounded-full bg-royal-950 border border-slate-800">Mule Die Strikes</span>
+              <span class="px-3 py-1 rounded-full bg-royal-950 border border-slate-800">Polymer AA01 Serials</span>
+            </div>
+          </div>
+
+          <!-- Populated Appraisal Report Card -->
+          <div id="resultCard" class="hidden bg-slate-50 text-slate-900 rounded-2xl overflow-hidden shadow-2xl border border-brass-500/40">
+            <!-- Top Royal Header Banner -->
+            <div class="bg-royal-900 text-white p-5 sm:p-6 border-b border-brass-500/30">
+              <div class="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                    <span id="resCategoryBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-brass-500 text-royal-950">
+                      50p Coin
+                    </span>
+                    <span id="resYearMonarch" class="text-xs font-medium text-slate-300">
+                      2009 • Queen Elizabeth II
+                    </span>
+                    <span id="resErrorTag" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/40">
+                      Rare Variant / Error Detected
+                    </span>
+                  </div>
+                  <h3 id="resDesignTitle" class="font-serif text-xl sm:text-2xl font-bold text-white leading-snug">
+                    Kew Gardens 50p Commemorative
+                  </h3>
+                </div>
+
+                <!-- Rarity Score Meter -->
+                <div class="bg-royal-950/90 border border-brass-500/30 rounded-xl px-4 py-2.5 text-center min-w-[105px]">
+                  <div class="text-[10px] font-semibold uppercase tracking-widest text-slate-400">Rarity Index</div>
+                  <div class="flex items-baseline justify-center gap-0.5 mt-0.5">
+                    <span id="resRarityScore" class="font-mono text-2xl font-bold text-brass-400">96</span>
+                    <span class="text-xs text-slate-400">/100</span>
+                  </div>
+                  <div id="resRarityLabel" class="text-[10px] font-bold uppercase text-brass-300 mt-0.5">Ultra Rare</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Valuation Grid (Circulated vs Uncirculated) -->
+            <div class="p-5 sm:p-6 space-y-6">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Circulated Value</span>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600">VF / EF Grade</span>
+                  </div>
+                  <div id="resCirculatedVal" class="font-mono text-2xl sm:text-3xl font-bold text-royal-900 mt-1.5">
+                    £140 – £180
+                  </div>
+                  <p class="text-xs text-slate-500 mt-1">Found in everyday pocket change</p>
+                </div>
+
+                <div class="bg-gradient-to-br from-amber-50 to-yellow-50/70 border border-brass-500/40 rounded-xl p-4 shadow-sm">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-amber-900">Uncirculated / Mint</span>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-brass-500/20 text-amber-900">BU / Proof</span>
+                  </div>
+                  <div id="resUncirculatedVal" class="font-mono text-2xl sm:text-3xl font-bold text-amber-950 mt-1.5">
+                    £220 – £320+
+                  </div>
+                  <p class="text-xs text-amber-800/80 mt-1">Original Royal Mint pack or pristine luster</p>
+                </div>
+              </div>
+
+              <!-- Mintage & Key Metadata Strip -->
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-100/90 border border-slate-200 rounded-xl p-3.5 text-xs">
+                <div>
+                  <span class="text-slate-500 block">Denomination</span>
+                  <span id="resDenomination" class="font-bold text-slate-900 mt-0.5 block">50 Pence (£0.50)</span>
+                </div>
+                <div>
+                  <span class="text-slate-500 block">Mintage / Issue</span>
+                  <span id="resMintage" class="font-mono font-bold text-slate-900 mt-0.5 block">210,000</span>
+                </div>
+                <div class="col-span-2 sm:col-span-1">
+                  <span class="text-slate-500 block">Designer / Engraver</span>
+                  <span id="resDesigner" class="font-bold text-slate-900 mt-0.5 block">Christopher Le Brun</span>
+                </div>
+              </div>
+
+              <!-- Rare Features & Error Breakdown -->
+              <div class="space-y-2.5">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-royal-900 flex items-center gap-1.5">
+                  <svg class="w-4 h-4 text-brass-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+                  </svg>
+                  <span>Rare Feature &amp; Error Analysis</span>
+                </h4>
+                <div id="resRareFeaturesBox" class="bg-white border border-slate-200 rounded-xl p-4 text-sm text-slate-700 leading-relaxed shadow-sm">
+                  <!-- Populated dynamically -->
+                </div>
+              </div>
+
+              <!-- Collector Inspection Checklist -->
+              <div class="space-y-2">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-royal-900 flex items-center gap-1.5">
+                  <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <span>What to Inspect Closer</span>
+                </h4>
+                <ul id="resInspectionTips" class="space-y-1.5 text-xs sm:text-sm text-slate-700 bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-4">
+                  <!-- Populated dynamically -->
+                </ul>
+              </div>
+
+              <!-- Action Buttons: Save to Vault & Copy Report -->
+              <div class="pt-2 flex flex-col sm:flex-row gap-3">
+                <button id="saveToVaultBtn" onclick="saveCurrentResultToVault()" class="flex-1 py-3 px-5 rounded-xl bg-royal-900 hover:bg-royal-800 text-white font-semibold text-sm shadow-md flex items-center justify-center gap-2 transition-all">
+                  <svg class="w-4 h-4 text-brass-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                  </svg>
+                  <span>Save to My Vault</span>
+                </button>
+
+                <button onclick="copyValuationSummary()" class="py-3 px-4 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold text-sm flex items-center justify-center gap-2 transition-all">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                  <span>Copy Appraisal</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 2: UK RARITY GUIDE & CATALOG                                   -->
+    <!-- =================================================================== -->
+    <section id="view-guide" class="hidden space-y-6">
+      <div class="bg-royal-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 class="font-serif text-xl sm:text-2xl font-bold text-white">UK Rare Coins &amp; Banknotes Reference</h2>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1">
+              Explore sought-after British decimal coins, Royal Mint die errors, and rare polymer serial prefixes.
+            </p>
+          </div>
+
+          <!-- Search & Category Filter Controls -->
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <div class="relative">
+              <input id="guideSearchInput" type="text" oninput="renderRarityGuide()" placeholder="Search Kew, 1983, AA01, Olympic..." class="w-full sm:w-64 bg-royal-950 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brass-500" />
+              <svg class="w-4 h-4 text-slate-500 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="8" />
+                <path stroke-linecap="round" d="M21 21l-4.35-4.35" />
+              </svg>
+            </div>
+
+            <select id="guideCategoryFilter" onchange="renderRarityGuide()" class="bg-royal-950 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-brass-500">
+              <option value="all">All Denominations</option>
+              <option value="50p">50p Coins</option>
+              <option value="£2">£2 Coins</option>
+              <option value="2p / 20p">2p &amp; 20p Errors</option>
+              <option value="Banknote">Polymer Banknotes</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grid of Catalog Cards -->
+      <div id="rarityGuideGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 3: MY VAULT / PERSONAL COLLECTION TRACKER                      -->
+    <!-- =================================================================== -->
+    <section id="view-vault" class="hidden space-y-6">
+      <!-- Portfolio Summary Banner -->
+      <div class="bg-gradient-to-r from-royal-900 via-royal-800 to-royal-900 border border-brass-500/30 rounded-2xl p-5 sm:p-7 shadow-xl">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-widest text-brass-400">Personal Numismatic Portfolio</span>
+            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white mt-1">My Royal Vault</h2>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">Track your scanned UK coins, error strikes, and serial-number notes.</p>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 sm:gap-5 bg-royal-950/80 border border-slate-800 p-4 rounded-2xl">
+            <div>
+              <span class="text-[11px] text-slate-400 block">Saved Items</span>
+              <span id="vaultTotalItems" class="font-mono text-xl sm:text-2xl font-bold text-white">0</span>
+            </div>
+            <div>
+              <span class="text-[11px] text-slate-400 block">Est. Circulated</span>
+              <span id="vaultTotalCirc" class="font-mono text-xl sm:text-2xl font-bold text-brass-400">£0</span>
+            </div>
+            <div>
+              <span class="text-[11px] text-slate-400 block">Est. Mint Max</span>
+              <span id="vaultTotalMint" class="font-mono text-xl sm:text-2xl font-bold text-emerald-400">£0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filter & Export Toolbar -->
+        <div class="mt-6 pt-5 border-t border-slate-700/60 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button onclick="setVaultFilter('all')" id="vfilter-all" class="vfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-brass-500 text-royal-950">All Items</button>
+            <button onclick="setVaultFilter('coin')" id="vfilter-coin" class="vfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-royal-950 text-slate-300 hover:text-white">Coins Only</button>
+            <button onclick="setVaultFilter('note')" id="vfilter-note" class="vfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-royal-950 text-slate-300 hover:text-white">Banknotes Only</button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button onclick="exportVaultSummary()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-all">
+              <svg class="w-4 h-4 text-brass-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>Export CSV / Summary</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vault Empty State -->
+      <div id="vaultEmptyState" class="bg-royal-900/60 border border-slate-800 rounded-2xl p-10 text-center">
+        <p class="font-serif text-lg font-bold text-slate-200">Your Vault is Currently Empty</p>
+        <p class="text-xs sm:text-sm text-slate-400 max-w-md mx-auto mt-1.5">
+          Scan a UK coin or banknote in the AI Scanner tab and click <strong class="text-brass-300">"Save to My Vault"</strong> to build your collection valuation ledger.
+        </p>
+        <button onclick="switchTab('scanner')" class="mt-5 px-5 py-2.5 rounded-xl bg-brass-500 hover:bg-brass-400 text-royal-950 font-bold text-xs sm:text-sm transition-all">
+          Go to AI Scanner
+        </button>
+      </div>
+
+      <!-- Vault Saved Cards Grid -->
+      <div id="vaultGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-royal-900/80 border-t border-slate-800/90 py-5 px-4 text-center text-xs text-slate-500">
+    <p>Britannia Numismatics • Valuations are estimates based on UK numismatic market trends, mintage data &amp; condition grading.</p>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT LOGIC: GEMINI VISION API, CAMERA, CATALOG & VAULT          -->
+  <!-- ===================================================================== -->
+  <script>
+    // Gemini API Configuration (Runtime provides API key when empty string)
+    const apiKey = "";
+    const GEMINI_MODEL = "gemini-3-flash-preview";
+
+    // Application State
+    let currentImageBase64 = null;
+    let currentImageMimeType = "image/jpeg";
+    let currentImageDataUrl = null;
+    let currentAnalysisResult = null;
+    let activeStream = null;
+    let facingMode = "environment"; // Default to rear camera on mobile
+    let vaultFilter = "all";
+    let vaultItems = [];
+
+    // Load saved vault from localStorage safely
+    try {
+      const saved = localStorage.getItem("britannia_numismatics_vault");
+      if (saved) {
+        vaultItems = JSON.parse(saved);
+      }
+    } catch (e) {
+      vaultItems = [];
+    }
+
+    // -----------------------------------------------------------------------
+    // 1. CURATED UK RARE COINS & BANKNOTES REFERENCE DATABASE
+    // -----------------------------------------------------------------------
+    const UK_RARITY_CATALOG = [
+      {
+        id: "kew-2009",
+        category: "50p",
+        type: "coin",
+        title: "2009 Kew Gardens 50p",
+        year: "2009",
+        monarch: "Queen Elizabeth II (4th Portrait)",
+        mintage: "210,000",
+        circulatedValue: "£140 – £180",
+        mintValue: "£220 – £320+",
+        rarityScore: 98,
+        rarityLabel: "Iconic Ultra-Rare",
+        designer: "Christopher Le Brun",
+        keyTrait: "Features the famous Chinese Pagoda at Kew Gardens entwined with a leafy vine. Lowest mintage of any circulating UK 50p.",
+        inspectionTip: "Beware of modern counterfeit copies; genuine coins have crisp relief around the pagoda roof and clean frosted lettering."
+      },
+      {
+        id: "newpence-1983",
+        category: "2p / 20p",
+        type: "coin",
+        title: "1983 'New Pence' 2p Error",
+        year: "1983",
+        monarch: "Queen Elizabeth II (2nd Portrait)",
+        mintage: "Unknown (Mint Set Error)",
+        circulatedValue: "£650 – £950",
+        mintValue: "£1,000 – £1,400+",
+        rarityScore: 99,
+        rarityLabel: "Major Mint Error",
+        designer: "Christopher Ironside",
+        keyTrait: "In 1982, the inscription changed from 'NEW PENCE' to 'TWO PENCE'. A small batch of 1983 2p coins were accidentally struck with the old 'NEW PENCE' reverse die.",
+        inspectionTip: "Check the date below the Queen's portrait: it MUST read 1983 while the reverse reads 'NEW PENCE' above the Prince of Wales feathers."
+      },
+      {
+        id: "undated-2008",
+        category: "2p / 20p",
+        type: "coin",
+        title: "2008 Undated 20p Mule Error",
+        year: "2008",
+        monarch: "Queen Elizabeth II (4th Portrait)",
+        mintage: "Est. 50,000 – 200,000",
+        circulatedValue: "£45 – £75",
+        mintValue: "£90 – £150",
+        rarityScore: 92,
+        rarityLabel: "Mule Die Error",
+        designer: "Matthew Dent",
+        keyTrait: "During the 2008 Royal Shield redesign, the date moved from the reverse to the obverse. An old obverse die was paired with a new reverse die, leaving NO date on either side.",
+        inspectionTip: "Inspect both sides carefully—neither the portrait side nor the Royal Shield segment will display a year."
+      },
+      {
+        id: "aquatics-2011",
+        category: "50p",
+        type: "coin",
+        title: "2011 Olympic Aquatics 50p (Lines Over Face)",
+        year: "2011",
+        monarch: "Queen Elizabeth II (4th Portrait)",
+        mintage: "Est. 600 (First Strike)",
+        circulatedValue: "£900 – £1,500",
+        mintValue: "£1,800 – £2,500+",
+        rarityScore: 99,
+        rarityLabel: "Holy Grail Error",
+        designer: "Jonathan Olliffe",
+        keyTrait: "Early trial strikes of the London 2012 Aquatics 50p show water wave lines passing directly across the swimmer's face before the die was modified.",
+        inspectionTip: "Standard Aquatics 50p coins (2.18m mintage) show the swimmer's face clearly above water and sell for £3–£5; only the 'lines over face' variant commands £1,000+."
+      },
+      {
+        id: "salmon-2023",
+        category: "50p",
+        type: "coin",
+        title: "2023 Atlantic Salmon 50p (No Privy Mark)",
+        year: "2023",
+        monarch: "King Charles III",
+        mintage: "200,000",
+        circulatedValue: "£70 – £110",
+        mintValue: "£130 – £190",
+        rarityScore: 95,
+        rarityLabel: "Modern King Charles Rare",
+        designer: "The Royal Mint",
+        keyTrait: "Part of the King Charles III Definitives collection. Unseated Kew Gardens as the lowest-mintage circulating 50p at just 200,000 pieces.",
+        inspectionTip: "Circulating coins lack the Tudor Crown privy mark found on Brilliant Uncirculated collector packs."
+      },
+      {
+        id: "newton-2017",
+        category: "50p",
+        type: "coin",
+        title: "2017 Sir Isaac Newton 50p",
+        year: "2017",
+        monarch: "Queen Elizabeth II (5th Portrait)",
+        mintage: "1,800,000",
+        circulatedValue: "£3 – £6",
+        mintValue: "£12 – £22",
+        rarityScore: 76,
+        rarityLabel: "Scarce Collector Issue",
+        designer: "Aaron West",
+        keyTrait: "Celebrates Isaac Newton's Principia Mathematica with orbital ellipses. Second-rarest 2017 circulating 50p.",
+        inspectionTip: "Look for crisp frosting on the orbital lines; heavy bag marks reduce collector value."
+      },
+      {
+        id: "lords-2016",
+        category: "£2",
+        type: "coin",
+        title: "2016 First World War Army £2 (Edge Error)",
+        year: "2016",
+        monarch: "Queen Elizabeth II (5th Portrait)",
+        mintage: "Est. < 3,250 Errors",
+        circulatedValue: "£35 – £65",
+        mintValue: "£80 – £130",
+        rarityScore: 89,
+        rarityLabel: "Missing Edge Inscription",
+        designer: "Tim Sharp",
+        keyTrait: "Some 2016 WWI Army £2 coins were struck without the edge inscription 'FOR KING AND COUNTRY', leaving a blank milled edge.",
+        inspectionTip: "Hold the coin on its rim and check if 'FOR KING AND COUNTRY' is completely absent."
+      },
+      {
+        id: "austen-aa01",
+        category: "Banknote",
+        type: "note",
+        title: "Jane Austen £10 Polymer Note (AA01 Prefix)",
+        year: "2017",
+        monarch: "Queen Elizabeth II",
+        mintage: "First 999,999 Notes",
+        circulatedValue: "£25 – £50",
+        mintValue: "£75 – £250+",
+        rarityScore: 88,
+        rarityLabel: "First Run Serial",
+        designer: "Bank of England",
+        keyTrait: "First-run polymer £10 notes carrying the 'AA01' prefix, especially low numbers (AA01 000001–001000) or radar palindromes.",
+        inspectionTip: "Check the vertical and horizontal serial numbers on the back right; crisp uncreased notes fetch far higher premiums."
+      },
+      {
+        id: "ak47-fiver",
+        category: "Banknote",
+        type: "note",
+        title: "Winston Churchill £5 Polymer Note (AK47 Prefix)",
+        year: "2016",
+        monarch: "Queen Elizabeth II",
+        mintage: "999,999 Notes",
+        circulatedValue: "£15 – £35",
+        mintValue: "£50 – £150",
+        rarityScore: 84,
+        rarityLabel: "Novelty Serial Prefix",
+        designer: "Bank of England",
+        keyTrait: "First-issue Churchill £5 polymer notes featuring the sought-after 'AK47' serial prefix alongside 'AA01'.",
+        inspectionTip: "Look at the serial prefix; 'AK47' combined with repeating digits (e.g., AK47 777777) commands substantial collector premiums."
+      }
+    ];
+
+    // -----------------------------------------------------------------------
+    // 2. DEMO SPECIMEN GENERATOR (Draws realistic illustrated UK coins/notes)
+    // -----------------------------------------------------------------------
+    const DEMO_SPECIMENS = {
+      kew2009: {
+        label: "2009 Kew Gardens 50p",
+        type: "coin",
+        drawFn: (ctx, w, h) => {
+          // Brushed Cupro-Nickel Heptagonal Coin Render
+          ctx.fillStyle = "#0B1120";
+          ctx.fillRect(0, 0, w, h);
+
+          const cx = w / 2, cy = h / 2, r = w * 0.36;
+          // Draw 7-sided Reuleaux heptagon
+          ctx.save();
+          ctx.beginPath();
+          for (let i = 0; i < 7; i++) {
+            const angle = (i * 2 * Math.PI) / 7 - Math.PI / 2;
+            const x = cx + r * Math.cos(angle);
+            const y = cy + r * Math.sin(angle);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.closePath();
+          const grad = ctx.createRadialGradient(cx - 30, cy - 30, 15, cx, cy, r);
+          grad.addColorStop(0, "#F1F5F9");
+          grad.addColorStop(0.55, "#CBD5E1");
+          grad.addColorStop(1, "#64748B");
+          ctx.fillStyle = grad;
+          ctx.fill();
+          ctx.lineWidth = 6;
+          ctx.strokeStyle = "#94A3B8";
+          ctx.stroke();
+
+          // Pagoda silhouette & vine motif
+          ctx.fillStyle = "#334155";
+          for (let tier = 0; tier < 5; tier++) {
+            const ty = cy - 55 + tier * 24;
+            const tw = 34 + tier * 12;
+            ctx.beginPath();
+            ctx.moveTo(cx - tw, ty);
+            ctx.quadraticCurveTo(cx, ty - 10, cx + tw, ty);
+            ctx.lineTo(cx + tw - 8, ty + 12);
+            ctx.lineTo(cx - tw + 8, ty + 12);
+            ctx.closePath();
+            ctx.fill();
+          }
+          // Text
+          ctx.fillStyle = "#1E293B";
+          ctx.font = "bold 20px Cinzel, serif";
+          ctx.textAlign = "center";
+          ctx.fillText("KEW GARDENS", cx, cy - 82);
+          ctx.font = "bold 16px JetBrains Mono, monospace";
+          ctx.fillText("1759 • 2009", cx, cy + 92);
+          ctx.fillText("50 PENCE", cx, cy + 114);
+          ctx.restore();
+        }
+      },
+      newpence1983: {
+        label: "1983 'New Pence' 2p Error",
+        type: "coin",
+        drawFn: (ctx, w, h) => {
+          ctx.fillStyle = "#0B1120";
+          ctx.fillRect(0, 0, w, h);
+          const cx = w / 2, cy = h / 2, r = w * 0.36;
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          const grad = ctx.createRadialGradient(cx - 25, cy - 25, 10, cx, cy, r);
+          grad.addColorStop(0, "#F59E0B");
+          grad.addColorStop(0.55, "#B45309");
+          grad.addColorStop(1, "#78350F");
+          ctx.fillStyle = grad;
+          ctx.fill();
+          ctx.lineWidth = 6;
+          ctx.strokeStyle = "#D97706";
+          ctx.stroke();
+
+          // Prince of Wales Plumes motif
+          ctx.fillStyle = "#FEF3C7";
+          ctx.font = "bold 22px Cinzel, serif";
+          ctx.textAlign = "center";
+          ctx.fillText("NEW PENCE", cx, cy - 72);
+          ctx.font = "bold 46px Cinzel, serif";
+          ctx.fillText("2", cx, cy + 96);
+          ctx.font = "bold 16px JetBrains Mono, monospace";
+          ctx.fillStyle = "#FDE68A";
+          ctx.fillText("1983 MULE ERROR", cx, cy + 12);
+        }
+      },
+      aquatics2011: {
+        label: "2011 Olympic Aquatics 50p (Lines Over Face)",
+        type: "coin",
+        drawFn: (ctx, w, h) => {
+          ctx.fillStyle = "#0B1120";
+          ctx.fillRect(0, 0, w, h);
+          const cx = w / 2, cy = h / 2, r = w * 0.36;
+
+          ctx.beginPath();
+          for (let i = 0; i < 7; i++) {
+            const angle = (i * 2 * Math.PI) / 7 - Math.PI / 2;
+            const x = cx + r * Math.cos(angle);
+            const y = cy + r * Math.sin(angle);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.closePath();
+          const grad = ctx.createRadialGradient(cx - 20, cy - 20, 15, cx, cy, r);
+          grad.addColorStop(0, "#E2E8F0");
+          grad.addColorStop(1, "#64748B");
+          ctx.fillStyle = grad;
+          ctx.fill();
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = "#94A3B8";
+          ctx.stroke();
+
+          // Swimmer face & wave lines across face
+          ctx.strokeStyle = "#1E293B";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(cx, cy - 10, 26, 0, Math.PI * 2);
+          ctx.stroke();
+
+          for (let l = -24; l <= 24; l += 10) {
+            ctx.beginPath();
+            ctx.moveTo(cx - 85, cy + l);
+            ctx.bezierCurveTo(cx - 30, cy + l - 12, cx + 30, cy + l + 12, cx + 85, cy + l);
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = "#0F172A";
+          ctx.font = "bold 16px JetBrains Mono, monospace";
+          ctx.textAlign = "center";
+          ctx.fillText("LONDON 2012", cx, cy - 75);
+          ctx.fillText("50 PENCE • 2011", cx, cy + 88);
+        }
+      },
+      newton2017: {
+        label: "2017 Sir Isaac Newton 50p",
+        type: "coin",
+        drawFn: (ctx, w, h) => {
+          ctx.fillStyle = "#0B1120";
+          ctx.fillRect(0, 0, w, h);
+          const cx = w / 2, cy = h / 2, r = w * 0.36;
+
+          ctx.beginPath();
+          for (let i = 0; i < 7; i++) {
+            const angle = (i * 2 * Math.PI) / 7 - Math.PI / 2;
+            const x = cx + r * Math.cos(angle);
+            const y = cy + r * Math.sin(angle);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.closePath();
+          ctx.fillStyle = "#CBD5E1";
+          ctx.fill();
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = "#94A3B8";
+          ctx.stroke();
+
+          // Orbital ellipses
+          ctx.strokeStyle = "#1E293B";
+          ctx.lineWidth = 2.5;
+          for (let a = 0; a < 3; a++) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate((a * Math.PI) / 3);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 82, 34, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+          ctx.fillStyle = "#0F172A";
+          ctx.font = "bold 15px Cinzel, serif";
+          ctx.textAlign = "center";
+          ctx.fillText("SIR ISAAC NEWTON", cx, cy - 76);
+          ctx.font = "bold 15px JetBrains Mono, monospace";
+          ctx.fillText("2017 • 50 PENCE", cx, cy + 92);
+        }
+      },
+      austenAA01: {
+        label: "Jane Austen £10 Polymer Note (AA01 Prefix)",
+        type: "note",
+        drawFn: (ctx, w, h) => {
+          ctx.fillStyle = "#0B1120";
+          ctx.fillRect(0, 0, w, h);
+          const nx = w * 0.1, ny = h * 0.24, nw = w * 0.8, nh = h * 0.52;
+
+          // Orange-brown polymer £10 background
+          const grad = ctx.createLinearGradient(nx, ny, nx + nw, ny + nh);
+          grad.addColorStop(0, "#EA580C");
+          grad.addColorStop(0.5, "#F97316");
+          grad.addColorStop(1, "#C2410C");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.roundRect(nx, ny, nw, nh, 16);
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = "#FED7AA";
+          ctx.stroke();
+
+          // Transparent polymer window
+          ctx.fillStyle = "rgba(15, 23, 42, 0.45)";
+          ctx.beginPath();
+          ctx.roundRect(nx + 24, ny + 32, 68, nh - 64, 10);
+          ctx.fill();
+
+          ctx.fillStyle = "#FFF7ED";
+          ctx.font = "bold 20px Cinzel, serif";
+          ctx.textAlign = "left";
+          ctx.fillText("BANK OF ENGLAND", nx + 110, ny + 44);
+          ctx.font = "bold 36px Cinzel, serif";
+          ctx.fillText("£10", nx + nw - 95, ny + 52);
+
+          ctx.font = "italic 16px Georgia, serif";
+          ctx.fillText("Jane Austen 1775–1817", nx + 110, ny + 84);
+
+          // Highlighted AA01 Serial Number
+          ctx.fillStyle = "#0F172A";
+          ctx.fillRect(nx + 108, ny + nh - 58, 195, 34);
+          ctx.fillStyle = "#FBBF24";
+          ctx.font = "bold 20px JetBrains Mono, monospace";
+          ctx.fillText("AA01 000428", nx + 118, ny + nh - 34);
+        }
+      },
+      charles5: {
+        label: "King Charles III £5 Polymer Note",
+        type: "note",
+        drawFn: (ctx, w, h) => {
+          ctx.fillStyle = "#0B1120";
+          ctx.fillRect(0, 0, w, h);
+          const nx = w * 0.1, ny = h * 0.24, nw = w * 0.8, nh = h * 0.52;
+
+          // Teal-blue polymer £5 background
+          const grad = ctx.createLinearGradient(nx, ny, nx + nw, ny + nh);
+          grad.addColorStop(0, "#0284C7");
+          grad.addColorStop(0.5, "#0D9488");
+          grad.addColorStop(1, "#0369A1");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.roundRect(nx, ny, nw, nh, 16);
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = "#BAE6FD";
+          ctx.stroke();
+
+          ctx.fillStyle = "#F0F9FF";
+          ctx.font = "bold 20px Cinzel, serif";
+          ctx.textAlign = "left";
+          ctx.fillText("BANK OF ENGLAND", nx + 26, ny + 44);
+          ctx.font = "bold 38px Cinzel, serif";
+          ctx.fillText("£5", nx + nw - 80, ny + 52);
+
+          ctx.font = "600 15px Inter, sans-serif";
+          ctx.fillText("King Charles III • First Issue", nx + 26, ny + 82);
+
+          ctx.fillStyle = "#0F172A";
+          ctx.fillRect(nx + 26, ny + nh - 58, 195, 34);
+          ctx.fillStyle = "#38BDF8";
+          ctx.font = "bold 20px JetBrains Mono, monospace";
+          ctx.fillText("CA01 001948", nx + 36, ny + nh - 34);
+        }
+      }
+    };
+
+    // -----------------------------------------------------------------------
+    // 3. UI & TAB NAVIGATION HELPERS
+    // -----------------------------------------------------------------------
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+      const styles = {
+        info: "bg-royal-900 border-brass-500/50 text-white",
+        success: "bg-emerald-950 border-emerald-500/60 text-emerald-100",
+        error: "bg-rose-950 border-rose-500/60 text-rose-100"
+      };
+      toast.className = `pointer-events-auto border px-4 py-3 rounded-xl shadow-2xl text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transition-all duration-300 ${styles[type] || styles.info}`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(-8px)";
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    function switchTab(tabName) {
+      ["scanner", "guide", "vault"].forEach((t) => {
+        const viewEl = document.getElementById(`view-${t}`);
+        const btnEl = document.getElementById(`tab-${t}`);
+        if (t === tabName) {
+          viewEl.classList.remove("hidden");
+          btnEl.classList.add("bg-brass-500", "text-royal-950", "shadow");
+          btnEl.classList.remove("text-slate-300");
+        } else {
+          viewEl.classList.add("hidden");
+          btnEl.classList.remove("bg-brass-500", "text-royal-950", "shadow");
+          btnEl.classList.add("text-slate-300");
+        }
+      });
+
+      if (tabName === "guide") renderRarityGuide();
+      if (tabName === "vault") renderVault();
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. CAMERA & IMAGE UPLOAD HANDLERS
+    // -----------------------------------------------------------------------
+    async function startCamera() {
+      try {
+        stopCamera();
+        const constraints = {
+          video: {
+            facingMode: { ideal: facingMode },
+            width: { ideal: 1280 },
+            height: { ideal: 1280 }
+          },
+          audio: false
+        };
+        activeStream = await navigator.mediaDevices.getUserMedia(constraints);
+        const video = document.getElementById("cameraVideo");
+        video.srcObject = activeStream;
+        video.classList.remove("hidden");
+
+        document.getElementById("previewImage").classList.add("hidden");
+        document.getElementById("emptyViewportState").classList.add("hidden");
+        document.getElementById("defaultInputControls").classList.add("hidden");
+        document.getElementById("cameraActiveControls").classList.remove("hidden");
+        document.getElementById("flipCameraBtn").classList.remove("hidden");
+        document.getElementById("clearImageBtn").classList.add("hidden");
+
+        document.getElementById("scannerStatusDot").className = "w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping";
+        document.getElementById("scannerStatusText").textContent = "Live Camera Active";
+      } catch (err) {
+        showToast("Camera access unavailable or denied. You can upload a photo or use a Demo Scan preset.", "error");
+      }
+    }
+
+    function stopCamera() {
+      if (activeStream) {
+        activeStream.getTracks().forEach((track) => track.stop());
+        activeStream = null;
+      }
+      const video = document.getElementById("cameraVideo");
+      video.srcObject = null;
+      video.classList.add("hidden");
+      document.getElementById("cameraActiveControls").classList.add("hidden");
+      document.getElementById("defaultInputControls").classList.remove("hidden");
+      document.getElementById("flipCameraBtn").classList.add("hidden");
+    }
+
+    function toggleCameraFacing() {
+      facingMode = facingMode === "environment" ? "user" : "environment";
+      startCamera();
+    }
+
+    function capturePhotoFromVideo() {
+      const video = document.getElementById("cameraVideo");
+      if (!video || !video.videoWidth) return;
+
+      const canvas = document.getElementById("captureCanvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
+      stopCamera();
+      setSpecimenImage(dataUrl, "image/jpeg");
+      analyzeCurrentSpecimen();
+    }
+
+    function handleImageUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      stopCamera();
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const dataUrl = e.target.result;
+        setSpecimenImage(dataUrl, file.type || "image/jpeg");
+        showToast("Image loaded! Click 'Identify & Valuate Specimen' to scan.", "info");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function loadDemoPreset() {
+      const key = document.getElementById("demoPresetSelect").value;
+      if (!key || !DEMO_SPECIMENS[key]) {
+        showToast("Please select a UK coin or note specimen from the dropdown first.", "info");
+        return;
+      }
+      stopCamera();
+      const canvas = document.getElementById("captureCanvas");
+      canvas.width = 640;
+      canvas.height = 640;
+      const ctx = canvas.getContext("2d");
+      DEMO_SPECIMENS[key].drawFn(ctx, 640, 640);
+
+      const dataUrl = canvas.toDataURL("image/png");
+      setSpecimenImage(dataUrl, "image/png");
+      analyzeCurrentSpecimen(key);
+    }
+
+    function setSpecimenImage(dataUrl, mimeType) {
+      currentImageDataUrl = dataUrl;
+      currentImageMimeType = mimeType;
+      currentImageBase64 = dataUrl.split(",")[1];
+
+      const img = document.getElementById("previewImage");
+      img.src = dataUrl;
+      img.classList.remove("hidden");
+
+      document.getElementById("emptyViewportState").classList.add("hidden");
+      document.getElementById("clearImageBtn").classList.remove("hidden");
+      document.getElementById("analyzeSpecimenBtn").disabled = false;
+
+      document.getElementById("scannerStatusDot").className = "w-2.5 h-2.5 rounded-full bg-brass-400";
+      document.getElementById("scannerStatusText").textContent = "Specimen Loaded";
+    }
+
+    function resetScanner() {
+      stopCamera();
+      currentImageBase64 = null;
+      currentImageDataUrl = null;
+      currentAnalysisResult = null;
+
+      document.getElementById("previewImage").classList.add("hidden");
+      document.getElementById("emptyViewportState").classList.remove("hidden");
+      document.getElementById("clearImageBtn").classList.add("hidden");
+      document.getElementById("analyzeSpecimenBtn").disabled = true;
+      document.getElementById("fileUploadInput").value = "";
+      document.getElementById("demoPresetSelect").value = "";
+
+      document.getElementById("scannerStatusDot").className = "w-2.5 h-2.5 rounded-full bg-emerald-400";
+      document.getElementById("scannerStatusText").textContent = "Ready for Capture";
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. GEMINI AI VISION ANALYSIS & STRUCTURED VALUATION
+    // -----------------------------------------------------------------------
+    async function fetchWithBackoff(url, options, maxRetries = 4) {
+      let delay = 1000;
+      for (let attempt = 0; attempt < maxRetries; attempt++) {
+        const response = await fetch(url, options);
+        if (response.ok) return response;
+        if (response.status === 429 || response.status >= 500) {
+          await new Promise((r) => setTimeout(r, delay));
+          delay *= 2;
+        } else {
+          throw new Error(`API Error: ${response.status}`);
+        }
+      }
+      throw new Error("Service temporarily busy. Please try again.");
+    }
+
+    async function analyzeCurrentSpecimen(demoKey = null) {
+      if (!currentImageBase64) {
+        showToast("Please capture, upload, or load a demo specimen first.", "error");
+        return;
+      }
+
+      const overlay = document.getElementById("scanningOverlay");
+      const analyzeBtn = document.getElementById("analyzeSpecimenBtn");
+      overlay.classList.remove("hidden");
+      analyzeBtn.disabled = true;
+      document.getElementById("scannerStatusText").textContent = "Analyzing with AI...";
+
+      const systemPrompt = `You are a Master British Numismatist and Royal Mint / Bank of England Specialist.
+Analyze the provided image of a UK coin or banknote. Identify its exact denomination, year, monarch, commemorative issue or series, mintage/circulation rarity, and any rare features, die errors, mule strikes, edge lettering anomalies, or valuable polymer serial prefixes (such as AA01, AK47, radar, binary, or low serial numbers).
+Provide realistic UK collector market valuations in GBP (£) for both Circulated and Uncirculated/Mint conditions. If the image is unclear or not a UK coin/note, politely note what is visible and offer guidance.`;
+
+      const userPrompt = demoKey
+        ? `Analyze this UK numismatic specimen (${DEMO_SPECIMENS[demoKey]?.label || "UK specimen"}) and return a complete numismatic valuation report.`
+        : `Examine this UK coin or banknote carefully for its denomination, year, design, rare features, minting errors, or serial number patterns, and provide a full valuation report in GBP (£).`;
+
+      const payload = {
+        contents: [
+          {
+            role: "user",
+            parts: [
+              { text: userPrompt },
+              {
+                inlineData: {
+                  mimeType: currentImageMimeType,
+                  data: currentImageBase64
+                }
+              }
+            ]
+          }
+        ],
+        systemInstruction: {
+          parts: [{ text: systemPrompt }]
+        },
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              itemType: { type: "STRING", description: "Either 'coin' or 'note'" },
+              categoryBadge: { type: "STRING", description: "Short badge e.g. '50p Coin', '£2 Coin', '2p Error', '£10 Polymer Note'" },
+              designTitle: { type: "STRING", description: "Full name of the coin or banknote issue" },
+              denomination: { type: "STRING", description: "Face value e.g. '50 Pence (£0.50)' or '£10 Banknote'" },
+              yearAndMonarch: { type: "STRING", description: "Year and Monarch e.g. '2009 • Queen Elizabeth II'" },
+              mintageOrIssue: { type: "STRING", description: "Mintage figure or print run info e.g. '210,000' or 'AA01 First Prefix'" },
+              designer: { type: "STRING", description: "Engraver or designer name" },
+              hasRareErrorOrFeature: { type: "BOOLEAN", description: "True if it is a notable rare issue, error, or valuable serial" },
+              rarityScore: { type: "INTEGER", description: "Rarity score from 1 to 100" },
+              rarityLabel: { type: "STRING", description: "e.g. 'Common Face Value', 'Scarce', 'Rare', 'Ultra Rare', 'Major Mint Error'" },
+              circulatedValueGBP: { type: "STRING", description: "Estimated circulated market value range in GBP e.g. '£140 – £180'" },
+              uncirculatedValueGBP: { type: "STRING", description: "Estimated mint/uncirculated market value range in GBP e.g. '£220 – £320'" },
+              circulatedNumericMid: { type: "NUMBER", description: "Numeric midpoint in GBP for portfolio tracking e.g. 160" },
+              uncirculatedNumericMax: { type: "NUMBER", description: "Numeric upper mint value in GBP for portfolio tracking e.g. 320" },
+              rareFeatureAnalysis: { type: "STRING", description: "Detailed explanation of the rare features, mint errors, or serial patterns" },
+              inspectionTips: {
+                type: "ARRAY",
+                items: { type: "STRING" },
+                description: "2 to 4 actionable things the collector should inspect closely"
+              }
+            },
+            required: [
+              "itemType",
+              "categoryBadge",
+              "designTitle",
+              "denomination",
+              "yearAndMonarch",
+              "mintageOrIssue",
+              "designer",
+              "hasRareErrorOrFeature",
+              "rarityScore",
+              "rarityLabel",
+              "circulatedValueGBP",
+              "uncirculatedValueGBP",
+              "circulatedNumericMid",
+              "uncirculatedNumericMax",
+              "rareFeatureAnalysis",
+              "inspectionTips"
+            ]
+          }
+        }
+      };
+
+      try {
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+        const response = await fetchWithBackoff(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) throw new Error("Empty response from AI vision engine.");
+
+        const parsed = JSON.parse(rawText);
+        currentAnalysisResult = parsed;
+        renderAnalysisResult(parsed);
+        showToast("Valuation dossier generated!", "success");
+      } catch (err) {
+        showToast("Could not complete AI scan. Please check connection and retry.", "error");
+      } finally {
+        overlay.classList.add("hidden");
+        analyzeBtn.disabled = false;
+        document.getElementById("scannerStatusText").textContent = "Analysis Complete";
+      }
+    }
+
+    function renderAnalysisResult(data) {
+      document.getElementById("resultPlaceholder").classList.add("hidden");
+      const card = document.getElementById("resultCard");
+      card.classList.remove("hidden");
+
+      document.getElementById("resCategoryBadge").textContent = data.categoryBadge;
+      document.getElementById("resYearMonarch").textContent = data.yearAndMonarch;
+      document.getElementById("resDesignTitle").textContent = data.designTitle;
+
+      const errorTag = document.getElementById("resErrorTag");
+      if (data.hasRareErrorOrFeature) {
+        errorTag.classList.remove("hidden");
+      } else {
+        errorTag.classList.add("hidden");
+      }
+
+      document.getElementById("resRarityScore").textContent = data.rarityScore;
+      document.getElementById("resRarityLabel").textContent = data.rarityLabel;
+      document.getElementById("resCirculatedVal").textContent = data.circulatedValueGBP;
+      document.getElementById("resUncirculatedVal").textContent = data.uncirculatedValueGBP;
+      document.getElementById("resDenomination").textContent = data.denomination;
+      document.getElementById("resMintage").textContent = data.mintageOrIssue;
+      document.getElementById("resDesigner").textContent = data.designer || "The Royal Mint";
+      document.getElementById("resRareFeaturesBox").textContent = data.rareFeatureAnalysis;
+
+      const tipsList = document.getElementById("resInspectionTips");
+      tipsList.innerHTML = "";
+      (data.inspectionTips || []).forEach((tip) => {
+        const li = document.createElement("li");
+        li.className = "flex items-start gap-2";
+        li.innerHTML = `<span class="text-emerald-600 font-bold mt-0.5">•</span><span>${tip}</span>`;
+        tipsList.appendChild(li);
+      });
+
+      // Reset Save button state
+      const saveBtn = document.getElementById("saveToVaultBtn");
+      saveBtn.disabled = false;
+      saveBtn.innerHTML = `
+        <svg class="w-4 h-4 text-brass-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+        <span>Save to My Vault</span>
+      `;
+    }
+
+    function copyValuationSummary() {
+      if (!currentAnalysisResult) return;
+      const d = currentAnalysisResult;
+      const summary = `BRITANNIA NUMISMATICS APPRAISAL
+Specimen: ${d.designTitle} (${d.yearAndMonarch})
+Denomination: ${d.denomination} | Mintage/Issue: ${d.mintageOrIssue}
+Rarity Score: ${d.rarityScore}/100 (${d.rarityLabel})
+Circulated Value: ${d.circulatedValueGBP}
+Uncirculated/Mint Value: ${d.uncirculatedValueGBP}
+Analysis: ${d.rareFeatureAnalysis}`;
+
+      const tempArea = document.createElement("textarea");
+      tempArea.value = summary;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      document.execCommand("copy");
+      document.body.removeChild(tempArea);
+      showToast("Valuation dossier copied to clipboard!", "success");
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. RARITY GUIDE RENDERER
+    // -----------------------------------------------------------------------
+    function renderRarityGuide() {
+      const query = (document.getElementById("guideSearchInput")?.value || "").toLowerCase().trim();
+      const cat = document.getElementById("guideCategoryFilter")?.value || "all";
+      const grid = document.getElementById("rarityGuideGrid");
+
+      const filtered = UK_RARITY_CATALOG.filter((item) => {
+        const matchesCat = cat === "all" || item.category === cat;
+        const matchesSearch =
+          !query ||
+          item.title.toLowerCase().includes(query) ||
+          item.keyTrait.toLowerCase().includes(query) ||
+          item.year.toLowerCase().includes(query) ||
+          item.rarityLabel.toLowerCase().includes(query);
+        return matchesCat && matchesSearch;
+      });
+
+      grid.innerHTML = "";
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-royal-900 border border-slate-800 rounded-2xl p-8 text-center text-slate-400 text-sm">
+            No UK coins or notes matched "${query}". Try searching for "Kew", "1983", "Olympic", or "AA01".
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach((item) => {
+        const card = document.createElement("article");
+        card.className = "bg-royal-900 border border-slate-800 hover:border-brass-500/40 rounded-2xl p-5 flex flex-col justify-between shadow-lg transition-all coin-shimmer";
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-brass-500/15 text-brass-300 border border-brass-500/30">
+                ${item.category}
+              </span>
+              <span class="font-mono text-xs font-bold text-brass-400">
+                Rarity ${item.rarityScore}/100
+              </span>
+            </div>
+            <h3 class="font-serif text-lg font-bold text-white leading-snug">${item.title}</h3>
+            <p class="text-xs text-slate-400 mt-1">${item.monarch} • Mintage: <span class="font-mono text-slate-200">${item.mintage}</span></p>
+
+            <div class="grid grid-cols-2 gap-2.5 my-4 bg-royal-950/90 border border-slate-800 p-3 rounded-xl">
+              <div>
+                <span class="text-[10px] uppercase tracking-wider text-slate-400 block">Circulated</span>
+                <span class="font-mono text-sm font-bold text-white">${item.circulatedValue}</span>
+              </div>
+              <div>
+                <span class="text-[10px] uppercase tracking-wider text-brass-400 block">Mint / Uncirc.</span>
+                <span class="font-mono text-sm font-bold text-brass-300">${item.mintValue}</span>
+              </div>
+            </div>
+
+            <p class="text-xs text-slate-300 leading-relaxed">${item.keyTrait}</p>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-800/80 text-[11px] text-slate-400">
+            <strong class="text-emerald-400">Inspect:</strong> ${item.inspectionTip}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. MY VAULT / COLLECTION TRACKER
+    // -----------------------------------------------------------------------
+    function saveCurrentResultToVault() {
+      if (!currentAnalysisResult) return;
+
+      const entry = {
+        id: "item-" + Date.now(),
+        savedAt: new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
+        thumbnail: currentImageDataUrl,
+        ...currentAnalysisResult
+      };
+
+      vaultItems.unshift(entry);
+      persistVault();
+      updateVaultStats();
+
+      const saveBtn = document.getElementById("saveToVaultBtn");
+      saveBtn.disabled = true;
+      saveBtn.innerHTML = `<span>✓ Saved to My Vault</span>`;
+      showToast(`Added "${entry.designTitle}" to My Vault!`, "success");
+    }
+
+    function removeVaultItem(id) {
+      vaultItems = vaultItems.filter((item) => item.id !== id);
+      persistVault();
+      renderVault();
+      showToast("Item removed from My Vault.", "info");
+    }
+
+    function persistVault() {
+      try {
+        localStorage.setItem("britannia_numismatics_vault", JSON.stringify(vaultItems));
+      } catch (e) {
+        // Ignore quota limits if large base64 images fill storage
+      }
+      updateVaultStats();
+    }
+
+    function updateVaultStats() {
+      document.getElementById("vaultBadgeCount").textContent = vaultItems.length;
+      document.getElementById("vaultTotalItems").textContent = vaultItems.length;
+
+      const totalCirc = vaultItems.reduce((acc, item) => acc + (Number(item.circulatedNumericMid) || 0), 0);
+      const totalMint = vaultItems.reduce((acc, item) => acc + (Number(item.uncirculatedNumericMax) || 0), 0);
+
+      document.getElementById("vaultTotalCirc").textContent = `£${totalCirc.toLocaleString("en-GB")}`;
+      document.getElementById("vaultTotalMint").textContent = `£${totalMint.toLocaleString("en-GB")}`;
+    }
+
+    function setVaultFilter(filter) {
+      vaultFilter = filter;
+      ["all", "coin", "note"].forEach((f) => {
+        const btn = document.getElementById(`vfilter-${f}`);
+        if (f === filter) {
+          btn.classList.add("bg-brass-500", "text-royal-950");
+          btn.classList.remove("bg-royal-950", "text-slate-300");
+        } else {
+          btn.classList.remove("bg-brass-500", "text-royal-950");
+          btn.classList.add("bg-royal-950", "text-slate-300");
+        }
+      });
+      renderVault();
+    }
+
+    function renderVault() {
+      updateVaultStats();
+      const grid = document.getElementById("vaultGrid");
+      const emptyState = document.getElementById("vaultEmptyState");
+
+      const filtered = vaultItems.filter((item) => {
+        if (vaultFilter === "all") return true;
+        return (item.itemType || "").toLowerCase() === vaultFilter;
+      });
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove("hidden");
+        grid.innerHTML = "";
+        return;
+      }
+
+      emptyState.classList.add("hidden");
+      grid.innerHTML = "";
+
+      filtered.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "bg-royal-900 border border-slate-800 rounded-2xl overflow-hidden shadow-lg flex flex-col justify-between";
+        card.innerHTML = `
+          <div>
+            <div class="relative h-44 bg-royal-950 flex items-center justify-center border-b border-slate-800">
+              ${
+                item.thumbnail
+                  ? `<img src="${item.thumbnail}" alt="${item.designTitle}" class="w-full h-full object-contain p-2" />`
+                  : `<span class="text-xs text-slate-500">No Image</span>`
+              }
+              <span class="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-royal-900/90 text-brass-300 border border-brass-500/30">
+                ${item.categoryBadge}
+              </span>
+              <span class="absolute top-3 right-3 px-2 py-0.5 rounded-lg text-[10px] font-mono bg-royal-900/90 text-slate-300 border border-slate-700">
+                ${item.savedAt}
+              </span>
+            </div>
+
+            <div class="p-4">
+              <h3 class="font-serif text-base font-bold text-white leading-snug">${item.designTitle}</h3>
+              <p class="text-xs text-slate-400 mt-0.5">${item.yearAndMonarch}</p>
+
+              <div class="grid grid-cols-2 gap-2 mt-3 bg-royal-950 p-2.5 rounded-xl border border-slate-800">
+                <div>
+                  <span class="text-[10px] text-slate-400 block">Circulated</span>
+                  <span class="font-mono text-sm font-bold text-white">${item.circulatedValueGBP}</span>
+                </div>
+                <div>
+                  <span class="text-[10px] text-brass-400 block">Mint Max</span>
+                  <span class="font-mono text-sm font-bold text-brass-300">${item.uncirculatedValueGBP}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="px-4 py-3 bg-royal-950/60 border-t border-slate-800 flex items-center justify-between">
+            <span class="text-[11px] font-mono text-slate-400">Rarity: <strong class="text-brass-400">${item.rarityScore}/100</strong></span>
+            <button onclick="removeVaultItem('${item.id}')" class="text-xs text-rose-400 hover:text-rose-300 font-medium transition-colors">
+              Remove
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function exportVaultSummary() {
+      if (vaultItems.length === 0) {
+        showToast("Your Vault is empty. Scan and save items before exporting.", "info");
+        return;
+      }
+
+      const headers = ["Specimen", "Category", "Year/Monarch", "Mintage/Issue", "Rarity Score", "Circulated Value", "Mint Value", "Date Saved"];
+      const rows = vaultItems.map((i) => [
+        `"${i.designTitle.replace(/"/g, '""')}"`,
+        `"${i.categoryBadge}"`,
+        `"${i.yearAndMonarch}"`,
+        `"${i.mintageOrIssue}"`,
+        i.rarityScore,
+        `"${i.circulatedValueGBP}"`,
+        `"${i.uncirculatedValueGBP}"`,
+        `"${i.savedAt}"`
+      ]);
+
+      const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", `Britannia-Numismatics-Vault-${new Date().toISOString().slice(0, 10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast("Collection ledger exported as CSV!", "success");
+    }
+
+    // Initialize initial views on page load
+    window.addEventListener("DOMContentLoaded", () => {
+      updateVaultStats();
+      renderRarityGuide();
+    });
+  </script>
+</body>
+</html>
