@@ -143,6 +143,12 @@
             </svg>
             <span>Rarity Guide</span>
           </button>
+          <button onclick="switchTab('idiots')" id="tab-idiots" class="tab-btn flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold text-slate-300 hover:text-white transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>Guide for Idiots</span>
+          </button>
           <button onclick="switchTab('vault')" id="tab-vault" class="tab-btn flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold text-slate-300 hover:text-white transition-all">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
@@ -157,7 +163,7 @@
 
   <!-- Mobile Bottom Navigation Bar (Thumb-friendly on phones) -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-royal-900/95 backdrop-blur-md border-t border-brass-500/30 px-2 pt-1.5 pb-safe shadow-[0_-6px_24px_rgba(0,0,0,0.5)]" aria-label="Mobile Navigation">
-    <div class="grid grid-cols-3 gap-1 max-w-md mx-auto">
+    <div class="grid grid-cols-4 gap-1 max-w-md mx-auto">
       <button onclick="switchTab('scanner')" id="mob-tab-scanner" class="mob-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold transition-all bg-brass-500/15 text-brass-300 border border-brass-500/40">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M3 9V6a3 3 0 013-3h3m6 0h3a3 3 0 013 3v3m0 6v3a3 3 0 01-3 3h-3m-6 0H6a3 3 0 01-3-3v-3" />
@@ -170,6 +176,12 @@
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
         </svg>
         <span>Rarity Guide</span>
+      </button>
+      <button onclick="switchTab('idiots')" id="mob-tab-idiots" class="mob-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold text-slate-400 hover:text-white border border-transparent transition-all">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span>Idiot Guide</span>
       </button>
       <button onclick="switchTab('vault')" id="mob-tab-vault" class="mob-tab-btn relative flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold text-slate-400 hover:text-white border border-transparent transition-all">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -234,7 +246,8 @@
               Scan UK Coin or Polymer Banknote
             </h2>
             <p class="text-xs sm:text-sm text-slate-400 mt-1">
-              Capture a clear photo, upload an image, or select a <strong class="text-brass-300">Demo Specimen</strong> below to run instant AI valuation &amp; error diagnostics.
+              Capture a clear photo, upload an image, or select a <strong class="text-brass-300">Demo Specimen</strong> below. First time?
+              <button onclick="switchTab('idiots')" class="text-brass-400 underline hover:text-brass-300 font-semibold ml-1">Read the Guide for Idiots →</button>
             </p>
           </div>
 
@@ -644,6 +657,174 @@
       <!-- Grid of Catalog Cards -->
       <div id="rarityGuideGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         <!-- Populated dynamically via JS -->
+      </div>
+    </section>
+
+
+    <!-- =================================================================== -->
+    <!-- VIEW 4: GUIDE FOR IDIOTS (STEP-BY-STEP HOW TO SCAN COINS & NOTES)   -->
+    <!-- =================================================================== -->
+    <section id="view-idiots" class="hidden space-y-6">
+      <!-- Hero Banner -->
+      <div class="bg-gradient-to-r from-royal-900 via-royal-800 to-royal-900 border border-brass-500/40 rounded-2xl p-5 sm:p-7 shadow-xl">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-brass-500/20 text-brass-300 border border-brass-500/40 mb-2">
+              Zero Experience Needed • 60-Second Walkthrough
+            </span>
+            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white">The Guide for Idiots: How to Scan Coins &amp; Notes</h2>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1.5 max-w-2xl leading-relaxed">
+              No jargon, no guesswork. Follow these exact steps to get the AI scanner working in 30 seconds and take photos that actually catch £100+ mint errors and rare serial numbers.
+            </p>
+          </div>
+          <button onclick="switchTab('scanner')" class="px-5 py-3 rounded-xl bg-brass-500 hover:bg-brass-400 text-royal-950 font-bold text-xs sm:text-sm shadow-lg whitespace-nowrap transition-all">
+            Got It — Take Me to Scanner →
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 0: THE 30-SECOND SETUP -->
+      <div class="bg-royal-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+        <div class="flex items-center gap-3">
+          <span class="w-8 h-8 rounded-full bg-brass-500 text-royal-950 font-mono font-extrabold text-sm flex items-center justify-center flex-shrink-0">0</span>
+          <div>
+            <h3 class="font-serif text-lg font-bold text-white">First Things First: Turn On the AI Brain (Free API Key)</h3>
+            <p class="text-xs text-slate-400">Do this once—your browser remembers it forever.</p>
+          </div>
+        </div>
+        <ol class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs sm:text-sm">
+          <li class="bg-royal-950/90 border border-slate-800 rounded-xl p-4 space-y-1.5">
+            <span class="font-mono text-xs font-bold text-brass-400">STEP 0.1</span>
+            <p class="font-bold text-white">Grab a Free Key</p>
+            <p class="text-slate-400 text-xs leading-relaxed">
+              Go to <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-brass-400 underline">aistudio.google.com/apikey</a>, sign in with Google, and click <strong class="text-slate-200">Create API Key</strong>. Copy the string starting with <code class="font-mono text-brass-300">AIza...</code>.
+            </p>
+          </li>
+          <li class="bg-royal-950/90 border border-slate-800 rounded-xl p-4 space-y-1.5">
+            <span class="font-mono text-xs font-bold text-brass-400">STEP 0.2</span>
+            <p class="font-bold text-white">Paste It Top-Right</p>
+            <p class="text-slate-400 text-xs leading-relaxed">
+              Tap the <strong class="text-slate-200">API Key</strong> button in the top-right corner of this page, paste your key, and hit <strong class="text-slate-200">Save &amp; Enable AI</strong>. The little dot turns green.
+            </p>
+          </li>
+          <li class="bg-royal-950/90 border border-slate-800 rounded-xl p-4 space-y-1.5">
+            <span class="font-mono text-xs font-bold text-brass-400">STEP 0.3</span>
+            <p class="font-bold text-white">Test With a Fake Rare Coin</p>
+            <p class="text-slate-400 text-xs leading-relaxed">
+              Pick <strong class="text-slate-200">2009 Kew Gardens 50p</strong> in the <em>Demo Scan Preset</em> dropdown and click <strong class="text-slate-200">Load Demo</strong> to watch it work immediately.
+            </p>
+          </li>
+        </ol>
+      </div>
+
+      <!-- TWO-COLUMN HOW-TO: COINS VS BANKNOTES -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- HOW TO SCAN COINS -->
+        <div class="bg-royal-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-brass-500/15 border border-brass-500/40 flex items-center justify-center text-brass-400 font-serif font-bold">50p</div>
+              <div>
+                <h3 class="font-serif text-lg font-bold text-white">How to Scan Coins</h3>
+                <p class="text-xs text-slate-400">50p, £2, £1, 20p &amp; 2p pieces</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">4 Simple Rules</span>
+          </div>
+
+          <div class="space-y-3 text-xs sm:text-sm">
+            <div class="bg-royal-950/80 border border-slate-800/90 rounded-xl p-3.5">
+              <p class="font-bold text-brass-300">1. Put the coin on a plain, dark surface</p>
+              <p class="text-slate-400 text-xs mt-1 leading-relaxed">
+                Lay it flat on a dark table, mousepad, or notebook. Do <strong class="text-rose-300">not</strong> hold it in your fingers—your skin throws off camera focus and lighting.
+              </p>
+            </div>
+            <div class="bg-royal-950/80 border border-slate-800/90 rounded-xl p-3.5">
+              <p class="font-bold text-brass-300">2. Kill the glare (tilt slightly, no flash!)</p>
+              <p class="text-slate-400 text-xs mt-1 leading-relaxed">
+                Shiny metal reflects ceiling lights like a mirror and blinds the AI. Turn off camera flash, use indirect daylight near a window, and angle your phone slightly if glare appears.
+              </p>
+            </div>
+            <div class="bg-royal-950/80 border border-slate-800/90 rounded-xl p-3.5">
+              <p class="font-bold text-brass-300">3. Snap BOTH sides (Heads &amp; Tails) in one queue</p>
+              <p class="text-slate-400 text-xs mt-1 leading-relaxed">
+                Some £1,000 errors need both sides! For example, the <strong class="text-white">1983 'New Pence' 2p</strong> only shows the date on Heads and 'NEW PENCE' on Tails. Tap <strong class="text-white">Camera / Burst → + Snap to Queue</strong> for Heads, flip the coin, and tap <strong class="text-white">Snap &amp; Analyze</strong>.
+              </p>
+            </div>
+            <div class="bg-royal-950/80 border border-slate-800/90 rounded-xl p-3.5">
+              <p class="font-bold text-brass-300">4. Spread out a pile of pocket change</p>
+              <p class="text-slate-400 text-xs mt-1 leading-relaxed">
+                Got 10 coins? Lay them side-by-side without overlapping and take <strong class="text-white">one single overhead photo</strong>. The AI automatically detects and prices every coin in the picture.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- HOW TO SCAN BANKNOTES -->
+        <div class="bg-royal-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-serif font-bold">£10</div>
+              <div>
+                <h3 class="font-serif text-lg font-bold text-white">How to Scan Banknotes</h3>
+                <p class="text-xs text-slate-400">£5, £10, £20 &amp; £50 polymer notes</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">4 Simple Rules</span>
+          </div>
+
+          <div class="space-y-3 text-xs sm:text-sm">
+            <div class="bg-royal-950/80 border border-slate-800/90 rounded-xl p-3.5">
+              <p class="font-bold text-emerald-300">1. Scan the BACK of the note (the portrait side)</p>
+              <p class="text-slate-400 text-xs mt-1 leading-relaxed">
+                Always photograph the side with <strong class="text-white">Winston Churchill, Jane Austen, JMW Turner, or Alan Turing</strong>. That is where the serial number is printed—the Monarch side doesn't have it!
+              </p>
+            </div>
+            <div class="bg-royal-950/80 border border-slate-800/90 rounded-xl p-3.5">
+              <p class="font-bold text-emerald-300">2. Make sure the Serial Number is razor-sharp</p>
+              <p class="text-slate-400 text-xs mt-1 leading-relaxed">
+                The entire value of a polymer note comes from the <strong class="text-white">2 letters + 2 digits + 6 digits</strong> (e.g., <code class="font-mono text-brass-300">AA01 000428</code> or <code class="font-mono text-brass-300">AK47 123456</code>) printed at the bottom-right and vertically on the right edge.
+              </p>
+            </div>
+            <div class="bg-royal-950/80 border border-slate-800/90 rounded-xl p-3.5">
+              <p class="font-bold text-emerald-300">3. Flatten curled corners before shooting</p>
+              <p class="text-slate-400 text-xs mt-1 leading-relaxed">
+                Polymer notes curl easily. Rest a ruler or book edge lightly on the far left edge if needed, and keep the whole note inside the viewfinder box.
+              </p>
+            </div>
+            <div class="bg-royal-950/80 border border-slate-800/90 rounded-xl p-3.5">
+              <p class="font-bold text-emerald-300">4. Avoid shiny reflections over the clear window</p>
+              <p class="text-slate-400 text-xs mt-1 leading-relaxed">
+                Polymer plastic reflects overhead bulbs. Shoot in soft room light so white glare doesn't wash out the black serial digits.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DO THIS vs DON'T DO THIS CHEAT SHEET -->
+      <div class="bg-royal-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+        <h3 class="font-serif text-lg font-bold text-white">Quick "Idiot-Proof" Mistake Checker</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
+          <div class="bg-emerald-950/40 border border-emerald-500/30 rounded-xl p-4 space-y-2">
+            <p class="font-bold text-emerald-300 uppercase tracking-wider text-xs">✓ DO THIS (Accurate Valuation)</p>
+            <ul class="space-y-1.5 text-slate-300 text-xs">
+              <li>• Tap your phone screen on the coin/serial number to lock focus before snapping.</li>
+              <li>• Fill at least 50% of the camera frame with the coin or banknote.</li>
+              <li>• Click <strong>"Explain Rare Feature / Error"</strong> on the result card to see why a coin is valuable.</li>
+              <li>• Save good finds to <strong>My Vault</strong> so you don't accidentally spend them!</li>
+            </ul>
+          </div>
+          <div class="bg-rose-950/40 border border-rose-500/30 rounded-xl p-4 space-y-2">
+            <p class="font-bold text-rose-300 uppercase tracking-wider text-xs">✕ DON'T DO THIS (Blurry / Wrong Result)</p>
+            <ul class="space-y-1.5 text-slate-300 text-xs">
+              <li>• Don't use camera flash—it turns silver coins into blinding white blobs.</li>
+              <li>• Don't scan the front (Monarch) side of a banknote expecting serial number pricing.</li>
+              <li>• Don't pile coins on top of each other—lay them flat side-by-side.</li>
+              <li>• Never clean or polish old coins with chemicals—it destroys collector value!</li>
+            </ul>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1221,7 +1402,7 @@
     }
 
     function switchTab(tabName) {
-      ["scanner", "guide", "vault"].forEach((t) => {
+      ["scanner", "guide", "idiots", "vault"].forEach((t) => {
         const viewEl = document.getElementById(`view-${t}`);
         const btnEl = document.getElementById(`tab-${t}`);
         const mobBtnEl = document.getElementById(`mob-tab-${t}`);
