@@ -108,8 +108,13 @@
         </div>
       </div>
 
-      <!-- Navigation Tabs -->
-      <nav class="flex items-center bg-royal-950/90 p-1 rounded-xl border border-slate-800" aria-label="Primary Tabs">
+      <!-- Navigation Tabs & API Key Button -->
+      <div class="flex items-center gap-2">
+        <button onclick="openApiKeyModal()" id="apiKeyStatusBtn" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold bg-royal-950/90 border border-slate-700 hover:border-brass-500/50 text-slate-300 transition-all" title="Configure Gemini API Key">
+          <span id="apiKeyDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span class="hidden sm:inline">API Key</span>
+        </button>
+        <nav class="flex items-center bg-royal-950/90 p-1 rounded-xl border border-slate-800" aria-label="Primary Tabs">
         <button onclick="switchTab('scanner')" id="tab-scanner" class="tab-btn flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-brass-500 text-royal-950 shadow">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 9V6a3 3 0 013-3h3m6 0h3a3 3 0 013 3v3m0 6v3a3 3 0 01-3 3h-3m-6 0H6a3 3 0 01-3-3v-3" />
@@ -131,8 +136,45 @@
           <span id="vaultBadgeCount" class="ml-0.5 px-1.5 py-0.2 text-[10px] rounded-full bg-brass-500/20 text-brass-300 border border-brass-500/30 font-mono">0</span>
         </button>
       </nav>
+      </div>
     </div>
   </header>
+
+  <!-- Gemini API Key Configuration Modal -->
+  <div id="apiKeyModal" class="hidden fixed inset-0 z-50 bg-royal-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-royal-900 border border-brass-500/40 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif text-lg font-bold text-white flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-brass-400"></span>
+          Gemini AI Vision API Key
+        </h3>
+        <button onclick="closeApiKeyModal()" class="text-slate-400 hover:text-white text-sm font-bold px-2 py-1">✕</button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Enter your free <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-brass-400 underline hover:text-brass-300">Google AI Studio</a> API key to enable live banknote &amp; coin scanning. Your key is stored locally in your browser.
+      </p>
+      <div class="space-y-2">
+        <label for="geminiApiKeyInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-400">API Key</label>
+        <input id="geminiApiKeyInput" type="password" placeholder="AIzaSy..." class="w-full bg-royal-950 border border-slate-700 focus:border-brass-500 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none" />
+      </div>
+      <div class="space-y-2">
+        <label for="geminiModelSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Vision Model</label>
+        <select id="geminiModelSelect" class="w-full bg-royal-950 border border-slate-700 focus:border-brass-500 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none">
+          <option value="gemini-2.5-flash">gemini-2.5-flash (Recommended — Fast &amp; Accurate)</option>
+          <option value="gemini-2.5-pro">gemini-2.5-pro (Deep Numismatic Detail)</option>
+          <option value="gemini-2.0-flash">gemini-2.0-flash (Legacy Fast)</option>
+        </select>
+      </div>
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button onclick="clearStoredApiKey()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-950/70 text-slate-300 hover:text-rose-300 text-xs font-semibold transition-colors">
+          Clear Key
+        </button>
+        <button onclick="saveApiKeySettings()" class="px-5 py-2 rounded-xl bg-brass-500 hover:bg-brass-400 text-royal-950 text-xs sm:text-sm font-bold shadow transition-colors">
+          Save &amp; Enable AI
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- Main Content Container -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
@@ -571,9 +613,55 @@
   <!-- JAVASCRIPT LOGIC: GEMINI VISION API, CAMERA, CATALOG & VAULT          -->
   <!-- ===================================================================== -->
   <script>
-    // Gemini API Configuration (Runtime provides API key when empty string)
-    const apiKey = "";
-    const GEMINI_MODEL = "gemini-3-flash-preview";
+    // Gemini API Configuration (Supports runtime key, hardcoded key, or user-entered key in localStorage)
+    const DEFAULT_API_KEY = "";
+    let GEMINI_MODEL = localStorage.getItem("britannia_gemini_model") || "gemini-2.5-flash";
+
+    function getActiveApiKey() {
+      const stored = (localStorage.getItem("britannia_gemini_api_key") || "").trim();
+      return stored || DEFAULT_API_KEY;
+    }
+
+    function updateApiKeyIndicator() {
+      const dot = document.getElementById("apiKeyDot");
+      const btn = document.getElementById("apiKeyStatusBtn");
+      if (!dot || !btn) return;
+      if (getActiveApiKey()) {
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        btn.title = "Gemini API Key Configured";
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
+        btn.title = "Click to add Gemini API Key";
+      }
+    }
+
+    function openApiKeyModal() {
+      document.getElementById("geminiApiKeyInput").value = getActiveApiKey();
+      document.getElementById("geminiModelSelect").value = GEMINI_MODEL;
+      document.getElementById("apiKeyModal").classList.remove("hidden");
+    }
+
+    function closeApiKeyModal() {
+      document.getElementById("apiKeyModal").classList.add("hidden");
+    }
+
+    function saveApiKeySettings() {
+      const keyVal = document.getElementById("geminiApiKeyInput").value.trim();
+      const modelVal = document.getElementById("geminiModelSelect").value;
+      localStorage.setItem("britannia_gemini_api_key", keyVal);
+      localStorage.setItem("britannia_gemini_model", modelVal);
+      GEMINI_MODEL = modelVal;
+      updateApiKeyIndicator();
+      closeApiKeyModal();
+      showToast(keyVal ? "Gemini API key saved! Ready to scan." : "API key cleared.", keyVal ? "success" : "info");
+    }
+
+    function clearStoredApiKey() {
+      localStorage.removeItem("britannia_gemini_api_key");
+      document.getElementById("geminiApiKeyInput").value = "";
+      updateApiKeyIndicator();
+      showToast("Stored API key removed.", "info");
+    }
 
     // Application State
     let currentImageBase64 = null;
@@ -1101,17 +1189,33 @@
       startCamera();
     }
 
+    function resizeImageSourceToDataUrl(source, maxDim = 1280, quality = 0.85) {
+      const canvas = document.getElementById("captureCanvas");
+      let width = source.videoWidth || source.naturalWidth || source.width;
+      let height = source.videoHeight || source.naturalHeight || source.height;
+
+      if (width > maxDim || height > maxDim) {
+        if (width > height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(source, 0, 0, width, height);
+      return canvas.toDataURL("image/jpeg", quality);
+    }
+
     function capturePhotoFromVideo() {
       const video = document.getElementById("cameraVideo");
       if (!video || !video.videoWidth) return;
 
-      const canvas = document.getElementById("captureCanvas");
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-      const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
+      const dataUrl = resizeImageSourceToDataUrl(video, 1280, 0.85);
       stopCamera();
       setSpecimenImage(dataUrl, "image/jpeg");
       analyzeCurrentSpecimen();
@@ -1124,9 +1228,16 @@
       stopCamera();
       const reader = new FileReader();
       reader.onload = function (e) {
-        const dataUrl = e.target.result;
-        setSpecimenImage(dataUrl, file.type || "image/jpeg");
-        showToast("Image loaded! Click 'Identify & Valuate Specimen' to scan.", "info");
+        const img = new Image();
+        img.onload = function () {
+          const compressedDataUrl = resizeImageSourceToDataUrl(img, 1280, 0.85);
+          setSpecimenImage(compressedDataUrl, "image/jpeg");
+          showToast("Image optimized & loaded! Click 'Identify & Valuate Specimen' to scan.", "info");
+        };
+        img.onerror = function () {
+          showToast("Could not decode image file. Please try a JPG or PNG photo.", "error");
+        };
+        img.src = e.target.result;
       };
       reader.readAsDataURL(file);
     }
@@ -1186,16 +1297,25 @@
     // -----------------------------------------------------------------------
     // 5. GEMINI AI VISION ANALYSIS & STRUCTURED VALUATION
     // -----------------------------------------------------------------------
-    async function fetchWithBackoff(url, options, maxRetries = 4) {
+    async function fetchWithBackoff(url, options, maxRetries = 3) {
       let delay = 1000;
       for (let attempt = 0; attempt < maxRetries; attempt++) {
         const response = await fetch(url, options);
         if (response.ok) return response;
+        let errDetail = `HTTP ${response.status}`;
+        try {
+          const errJson = await response.json();
+          if (errJson?.error?.message) {
+            errDetail = errJson.error.message;
+          }
+        } catch (_) {}
+
         if (response.status === 429 || response.status >= 500) {
+          if (attempt === maxRetries - 1) throw new Error(errDetail);
           await new Promise((r) => setTimeout(r, delay));
           delay *= 2;
         } else {
-          throw new Error(`API Error: ${response.status}`);
+          throw new Error(errDetail);
         }
       }
       throw new Error("Service temporarily busy. Please try again.");
@@ -1204,6 +1324,13 @@
     async function analyzeCurrentSpecimen(demoKey = null) {
       if (!currentImageBase64) {
         showToast("Please capture, upload, or load a demo specimen first.", "error");
+        return;
+      }
+
+      const activeKey = getActiveApiKey();
+      if (!activeKey) {
+        showToast("Gemini API key required. Please enter your API key to scan.", "error");
+        openApiKeyModal();
         return;
       }
 
@@ -1288,7 +1415,7 @@ Provide realistic UK collector market valuations in GBP (£) for both Circulated
       };
 
       try {
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(activeKey)}`;
         const response = await fetchWithBackoff(apiUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1296,15 +1423,26 @@ Provide realistic UK collector market valuations in GBP (£) for both Circulated
         });
 
         const result = await response.json();
-        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        const candidate = result?.candidates?.[0];
+        if (candidate?.finishReason && candidate.finishReason !== "STOP") {
+          throw new Error(`Scan blocked or incomplete (${candidate.finishReason}). Try a clearer photo.`);
+        }
+        const rawText = candidate?.content?.parts?.[0]?.text;
         if (!rawText) throw new Error("Empty response from AI vision engine.");
 
-        const parsed = JSON.parse(rawText);
+        // Strip accidental markdown code fences if returned
+        const cleanJsonText = rawText.replace(/^```json\s*/i, "").replace(/```\s*$/, "").trim();
+        const parsed = JSON.parse(cleanJsonText);
         currentAnalysisResult = parsed;
         renderAnalysisResult(parsed);
         showToast("Valuation dossier generated!", "success");
       } catch (err) {
-        showToast("Could not complete AI scan. Please check connection and retry.", "error");
+        console.error("Britannia Numismatics Scan Error:", err);
+        const msg = err?.message || "Unknown network or API error";
+        showToast(`Scan failed: ${msg}`, "error");
+        if (msg.toLowerCase().includes("api key") || msg.includes("400") || msg.includes("403")) {
+          openApiKeyModal();
+        }
       } finally {
         overlay.classList.add("hidden");
         analyzeBtn.disabled = false;
@@ -1608,6 +1746,7 @@ Analysis: ${d.rareFeatureAnalysis}`;
 
     // Initialize initial views on page load
     window.addEventListener("DOMContentLoaded", () => {
+      updateApiKeyIndicator();
       updateVaultStats();
       renderRarityGuide();
     });
