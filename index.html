@@ -2021,8 +2021,7 @@ Summary: ${currentAnalysisResult.rareFeatureAnalysis}`;
           .replace(/</g, "&lt;")
           .replace(/>/g, "&gt;")
           .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
-          .replace(/
-/g, "<br>");
+          .replace(/\n/g, "<br>");
 
         currentAnalysisResult.deepExplanationCache = `<div class="font-bold text-amber-950 text-xs uppercase tracking-wider mb-1">Expert Mint &amp; Authentication Breakdown</div><div>${formattedHtml}</div>`;
         deepBox.innerHTML = currentAnalysisResult.deepExplanationCache;
