@@ -160,10 +160,10 @@
       <div class="space-y-2">
         <label for="geminiModelSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Vision Model</label>
         <select id="geminiModelSelect" class="w-full bg-royal-950 border border-slate-700 focus:border-brass-500 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none">
-          <option value="gemini-4-hydrogen">gemini-4-hydrogen (Recommended — Fast &amp; Free Tier)</option>
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fastest — Instant Batch Scans)</option>
+          <option value="gemini-4-hydrogen">gemini-4-hydrogen (Balanced Speed &amp; Detail)</option>
           <option value="gemini-3.8-flash">gemini-3.8-flash (High Accuracy Vision)</option>
-          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Ultra-Fast / High Quota)</option>
-          <option value="gemini-4-neon">gemini-4-neon (Flagship Speed &amp; Detail)</option>
+          <option value="gemini-4-neon">gemini-4-neon (Deep Numismatic Analysis)</option>
         </select>
       </div>
       <div class="flex items-center justify-end gap-2.5 pt-2">
@@ -246,12 +246,17 @@
             </div>
 
             <!-- Interactive Reticle / Media Preview Stage -->
-            <div class="relative aspect-square w-full bg-royal-950 flex items-center justify-center overflow-hidden select-none">
+            <div id="dropZoneStage" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDropFiles(event)" class="relative aspect-square w-full bg-royal-950 flex items-center justify-center overflow-hidden select-none transition-colors">
               <!-- Live Video Element -->
               <video id="cameraVideo" autoplay playsinline muted class="hidden w-full h-full object-cover"></video>
 
               <!-- Captured / Uploaded / Demo Image Preview -->
               <img id="previewImage" alt="Scanned UK Coin or Banknote Preview" class="hidden w-full h-full object-contain p-3" />
+
+              <!-- Queue Counter Pill on Viewport -->
+              <div id="viewportQueueBadge" class="hidden absolute top-3 left-3 z-20 px-2.5 py-1 rounded-full bg-royal-900/95 border border-brass-500/50 text-[11px] font-mono font-bold text-brass-300 shadow-lg">
+                1 / 1 Queued
+              </div>
 
               <!-- Empty State Placeholder -->
               <div id="emptyViewportState" class="text-center p-6 max-w-xs mx-auto z-10">
@@ -261,9 +266,9 @@
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v10m-3-7h4.5a2 2 0 010 4H9" />
                   </svg>
                 </div>
-                <p class="font-serif text-sm font-bold text-slate-200">Place Coin or Note in Frame</p>
+                <p class="font-serif text-sm font-bold text-slate-200">Drop, Upload, or Snap Multiple Items</p>
                 <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
-                  Ensure good lighting so the date, mint mark, portrait, or banknote serial prefix is crisp and legible.
+                  Select or drag multiple photos at once, or photograph a group of coins together—AI detects and values every item automatically.
                 </p>
               </div>
 
@@ -284,10 +289,16 @@
               <!-- Animated Laser Line (Shown while scanning with Gemini AI) -->
               <div id="scanningOverlay" class="hidden absolute inset-0 bg-royal-950/65 backdrop-blur-[2px] z-20 flex flex-col items-center justify-center">
                 <div class="absolute left-4 right-4 h-0.5 bg-gradient-to-r from-transparent via-brass-400 to-transparent shadow-[0_0_15px_#FBBF24] animate-scan-laser"></div>
-                <div class="bg-royal-900/95 border border-brass-500/40 px-5 py-3.5 rounded-2xl text-center shadow-2xl">
+                <div class="bg-royal-900/95 border border-brass-500/40 px-5 py-4 rounded-2xl text-center shadow-2xl max-w-[260px] w-full mx-4">
                   <div class="w-7 h-7 mx-auto mb-2 border-2 border-brass-400 border-t-transparent rounded-full animate-spin"></div>
-                  <p class="font-serif text-xs font-bold tracking-wider text-brass-300 uppercase">Examining Specimen...</p>
-                  <p class="text-[11px] text-slate-400 mt-0.5">Checking Royal Mint dies, mintage &amp; errors</p>
+                  <p id="scanOverlayTitle" class="font-serif text-xs font-bold tracking-wider text-brass-300 uppercase">Examining Specimen...</p>
+                  <p id="scanOverlaySub" class="text-[11px] text-slate-400 mt-0.5">Checking Royal Mint dies, mintage &amp; errors</p>
+                  <div id="batchProgressWrap" class="hidden mt-3 space-y-1">
+                    <div class="w-full h-1.5 bg-royal-950 rounded-full overflow-hidden">
+                      <div id="batchProgressBar" class="h-full bg-brass-400 transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <p id="batchProgressText" class="text-[10px] font-mono text-brass-300">0 / 0 processed</p>
+                  </div>
                 </div>
               </div>
             </div>
@@ -295,38 +306,51 @@
             <!-- Hidden Canvas for Frame Capture & Demo Rendering -->
             <canvas id="captureCanvas" class="hidden"></canvas>
 
+            <!-- Batch Photo Queue Strip -->
+            <div id="batchQueueStrip" class="hidden px-4 py-2.5 bg-royal-950/90 border-t border-slate-800 space-y-2">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-semibold uppercase tracking-wider text-brass-400">Scan Queue (<span id="queueCountLabel">0</span>)</span>
+                <label for="addMoreFilesInput" class="cursor-pointer text-slate-300 hover:text-brass-300 font-semibold flex items-center gap-1">
+                  <span>+ Add More Photos</span>
+                  <input id="addMoreFilesInput" type="file" accept="image/*" multiple class="hidden" onchange="handleImageUpload(event, true)" />
+                </label>
+              </div>
+              <div id="batchThumbnailsContainer" class="flex items-center gap-2 overflow-x-auto pb-1">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
             <!-- Action Controls Footer -->
             <div class="p-4 bg-royal-900 border-t border-slate-800 space-y-3">
-              <!-- Camera Active Capture Button -->
-              <div id="cameraActiveControls" class="hidden grid grid-cols-2 gap-2.5">
-                <button onclick="capturePhotoFromVideo()" class="col-span-2 py-3 px-4 rounded-xl bg-gradient-to-r from-brass-500 to-brass-400 hover:from-brass-400 hover:to-brass-300 text-royal-950 font-bold text-sm shadow-lg flex items-center justify-center gap-2 transition-all">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                    <circle cx="12" cy="12" r="9" />
-                    <circle cx="12" cy="12" r="3" fill="currentColor" />
-                  </svg>
-                  <span>Snap Photo &amp; Analyze</span>
+              <!-- Camera Active Capture Buttons (Single Snap or Rapid Multi-Snap) -->
+              <div id="cameraActiveControls" class="hidden grid grid-cols-2 gap-2">
+                <button onclick="capturePhotoFromVideo(true)" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-brass-500/40 text-brass-300 font-bold text-xs flex items-center justify-center gap-1.5 transition-all">
+                  <span>+ Snap to Queue</span>
                 </button>
-                <button onclick="stopCamera()" class="col-span-2 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition-colors">
-                  Cancel Camera
+                <button onclick="capturePhotoFromVideo(false)" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-brass-500 to-brass-400 hover:from-brass-400 hover:to-brass-300 text-royal-950 font-bold text-xs shadow-lg flex items-center justify-center gap-1.5 transition-all">
+                  <span>Snap &amp; Analyze</span>
+                </button>
+                <button onclick="stopCamera()" class="col-span-2 py-2 px-3 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 text-xs font-medium transition-colors">
+                  Done / Close Camera (<span id="cameraQueueCount">0</span> queued)
                 </button>
               </div>
 
-              <!-- Default Start Camera / Upload Controls -->
+              <!-- Default Start Camera / Multi-Upload Controls -->
               <div id="defaultInputControls" class="grid grid-cols-2 gap-2.5">
                 <button onclick="startCamera()" class="py-3 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all">
                   <svg class="w-4 h-4 text-brass-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                     <circle cx="12" cy="13" r="3" />
                   </svg>
-                  <span>Use Camera</span>
+                  <span>Camera / Burst</span>
                 </button>
 
                 <label for="fileUploadInput" class="cursor-pointer py-3 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all">
                   <svg class="w-4 h-4 text-brass-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
                   </svg>
-                  <span>Upload Photo</span>
-                  <input id="fileUploadInput" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
+                  <span>Upload Photos</span>
+                  <input id="fileUploadInput" type="file" accept="image/*" multiple class="hidden" onchange="handleImageUpload(event, false)" />
                 </label>
               </div>
 
@@ -335,7 +359,7 @@
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
                 </svg>
-                <span>Identify &amp; Valuate Specimen</span>
+                <span id="analyzeBtnLabel">Identify &amp; Valuate Specimen</span>
               </button>
             </div>
           </div>
@@ -371,6 +395,24 @@
               <span class="px-3 py-1 rounded-full bg-royal-950 border border-slate-800">£2 Edge Errors</span>
               <span class="px-3 py-1 rounded-full bg-royal-950 border border-slate-800">Mule Die Strikes</span>
               <span class="px-3 py-1 rounded-full bg-royal-950 border border-slate-800">Polymer AA01 Serials</span>
+            </div>
+          </div>
+
+          <!-- Multi-Specimen Batch Summary & Selector (Shown when 2+ items are detected or uploaded) -->
+          <div id="batchSummaryPanel" class="hidden mb-4 bg-royal-900 border border-brass-500/40 rounded-2xl p-4 sm:p-5 shadow-xl space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-widest text-brass-400">Multi-Specimen Batch Results</span>
+                <h3 class="font-serif text-base sm:text-lg font-bold text-white">
+                  <span id="batchDetectedCount">0</span> Items Identified • Total Est. <span id="batchTotalCircVal" class="text-brass-400 font-mono">£0</span> – <span id="batchTotalMintVal" class="text-emerald-400 font-mono">£0</span>
+                </h3>
+              </div>
+              <button id="saveAllBatchBtn" onclick="saveAllBatchToVault()" class="px-4 py-2 rounded-xl bg-brass-500 hover:bg-brass-400 text-royal-950 font-bold text-xs shadow flex items-center gap-1.5 transition-all">
+                <span>+ Save All to Vault</span>
+              </button>
+            </div>
+            <div id="batchResultsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1">
+              <!-- Populated dynamically -->
             </div>
           </div>
 
@@ -619,7 +661,7 @@
     const RETIRED_MODELS = ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", "gemini-3-flash-preview"];
     let storedModel = localStorage.getItem("britannia_gemini_model");
     if (!storedModel || RETIRED_MODELS.includes(storedModel)) {
-      storedModel = "gemini-4-hydrogen";
+      storedModel = "gemini-3.5-flash-lite";
       localStorage.setItem("britannia_gemini_model", storedModel);
     }
     let GEMINI_MODEL = storedModel;
@@ -647,7 +689,7 @@
       const selectEl = document.getElementById("geminiModelSelect");
       selectEl.value = GEMINI_MODEL;
       if (!selectEl.value) {
-        selectEl.value = "gemini-4-hydrogen";
+        selectEl.value = "gemini-3.5-flash-lite";
       }
       document.getElementById("apiKeyModal").classList.remove("hidden");
     }
@@ -674,17 +716,18 @@
       showToast("Stored API key removed.", "info");
     }
 
-    // Application State
-    let currentImageBase64 = null;
-    let currentImageMimeType = "image/jpeg";
+    // Application State (Supports Multi-Photo Queue & Multi-Specimen Results)
+    let queuedImages = []; // Array of { id, dataUrl, base64, mimeType, label }
+    let selectedQueueIndex = 0;
+    let batchAnalysisResults = []; // Array of parsed specimen objects with thumbnail
+    let activeBatchResultIndex = 0;
     let currentImageDataUrl = null;
     let currentAnalysisResult = null;
     let activeStream = null;
-    let facingMode = "environment"; // Default to rear camera on mobile
+    let facingMode = "environment";
     let vaultFilter = "all";
     let vaultItems = [];
 
-    // Load saved vault from localStorage safely
     try {
       const saved = localStorage.getItem("britannia_numismatics_vault");
       if (saved) {
@@ -845,19 +888,16 @@
     ];
 
     // -----------------------------------------------------------------------
-    // 2. DEMO SPECIMEN GENERATOR (Draws realistic illustrated UK coins/notes)
+    // 2. DEMO SPECIMEN GENERATOR
     // -----------------------------------------------------------------------
     const DEMO_SPECIMENS = {
       kew2009: {
         label: "2009 Kew Gardens 50p",
         type: "coin",
         drawFn: (ctx, w, h) => {
-          // Brushed Cupro-Nickel Heptagonal Coin Render
           ctx.fillStyle = "#0B1120";
           ctx.fillRect(0, 0, w, h);
-
           const cx = w / 2, cy = h / 2, r = w * 0.36;
-          // Draw 7-sided Reuleaux heptagon
           ctx.save();
           ctx.beginPath();
           for (let i = 0; i < 7; i++) {
@@ -878,7 +918,6 @@
           ctx.strokeStyle = "#94A3B8";
           ctx.stroke();
 
-          // Pagoda silhouette & vine motif
           ctx.fillStyle = "#334155";
           for (let tier = 0; tier < 5; tier++) {
             const ty = cy - 55 + tier * 24;
@@ -891,7 +930,6 @@
             ctx.closePath();
             ctx.fill();
           }
-          // Text
           ctx.fillStyle = "#1E293B";
           ctx.font = "bold 20px Cinzel, serif";
           ctx.textAlign = "center";
@@ -909,7 +947,6 @@
           ctx.fillStyle = "#0B1120";
           ctx.fillRect(0, 0, w, h);
           const cx = w / 2, cy = h / 2, r = w * 0.36;
-
           ctx.beginPath();
           ctx.arc(cx, cy, r, 0, Math.PI * 2);
           const grad = ctx.createRadialGradient(cx - 25, cy - 25, 10, cx, cy, r);
@@ -922,7 +959,6 @@
           ctx.strokeStyle = "#D97706";
           ctx.stroke();
 
-          // Prince of Wales Plumes motif
           ctx.fillStyle = "#FEF3C7";
           ctx.font = "bold 22px Cinzel, serif";
           ctx.textAlign = "center";
@@ -941,7 +977,6 @@
           ctx.fillStyle = "#0B1120";
           ctx.fillRect(0, 0, w, h);
           const cx = w / 2, cy = h / 2, r = w * 0.36;
-
           ctx.beginPath();
           for (let i = 0; i < 7; i++) {
             const angle = (i * 2 * Math.PI) / 7 - Math.PI / 2;
@@ -960,7 +995,6 @@
           ctx.strokeStyle = "#94A3B8";
           ctx.stroke();
 
-          // Swimmer face & wave lines across face
           ctx.strokeStyle = "#1E293B";
           ctx.lineWidth = 3;
           ctx.beginPath();
@@ -973,7 +1007,6 @@
             ctx.bezierCurveTo(cx - 30, cy + l - 12, cx + 30, cy + l + 12, cx + 85, cy + l);
             ctx.stroke();
           }
-
           ctx.fillStyle = "#0F172A";
           ctx.font = "bold 16px JetBrains Mono, monospace";
           ctx.textAlign = "center";
@@ -988,7 +1021,6 @@
           ctx.fillStyle = "#0B1120";
           ctx.fillRect(0, 0, w, h);
           const cx = w / 2, cy = h / 2, r = w * 0.36;
-
           ctx.beginPath();
           for (let i = 0; i < 7; i++) {
             const angle = (i * 2 * Math.PI) / 7 - Math.PI / 2;
@@ -1004,7 +1036,6 @@
           ctx.strokeStyle = "#94A3B8";
           ctx.stroke();
 
-          // Orbital ellipses
           ctx.strokeStyle = "#1E293B";
           ctx.lineWidth = 2.5;
           for (let a = 0; a < 3; a++) {
@@ -1031,8 +1062,6 @@
           ctx.fillStyle = "#0B1120";
           ctx.fillRect(0, 0, w, h);
           const nx = w * 0.1, ny = h * 0.24, nw = w * 0.8, nh = h * 0.52;
-
-          // Orange-brown polymer £10 background
           const grad = ctx.createLinearGradient(nx, ny, nx + nw, ny + nh);
           grad.addColorStop(0, "#EA580C");
           grad.addColorStop(0.5, "#F97316");
@@ -1045,7 +1074,6 @@
           ctx.strokeStyle = "#FED7AA";
           ctx.stroke();
 
-          // Transparent polymer window
           ctx.fillStyle = "rgba(15, 23, 42, 0.45)";
           ctx.beginPath();
           ctx.roundRect(nx + 24, ny + 32, 68, nh - 64, 10);
@@ -1057,11 +1085,9 @@
           ctx.fillText("BANK OF ENGLAND", nx + 110, ny + 44);
           ctx.font = "bold 36px Cinzel, serif";
           ctx.fillText("£10", nx + nw - 95, ny + 52);
-
           ctx.font = "italic 16px Georgia, serif";
           ctx.fillText("Jane Austen 1775–1817", nx + 110, ny + 84);
 
-          // Highlighted AA01 Serial Number
           ctx.fillStyle = "#0F172A";
           ctx.fillRect(nx + 108, ny + nh - 58, 195, 34);
           ctx.fillStyle = "#FBBF24";
@@ -1076,8 +1102,6 @@
           ctx.fillStyle = "#0B1120";
           ctx.fillRect(0, 0, w, h);
           const nx = w * 0.1, ny = h * 0.24, nw = w * 0.8, nh = h * 0.52;
-
-          // Teal-blue polymer £5 background
           const grad = ctx.createLinearGradient(nx, ny, nx + nw, ny + nh);
           grad.addColorStop(0, "#0284C7");
           grad.addColorStop(0.5, "#0D9488");
@@ -1096,7 +1120,6 @@
           ctx.fillText("BANK OF ENGLAND", nx + 26, ny + 44);
           ctx.font = "bold 38px Cinzel, serif";
           ctx.fillText("£5", nx + nw - 80, ny + 52);
-
           ctx.font = "600 15px Inter, sans-serif";
           ctx.fillText("King Charles III • First Issue", nx + 26, ny + 82);
 
@@ -1150,11 +1173,11 @@
     }
 
     // -----------------------------------------------------------------------
-    // 4. CAMERA & IMAGE UPLOAD HANDLERS
+    // 4. CAMERA, DRAG-AND-DROP & MULTI-IMAGE QUEUE HANDLERS
     // -----------------------------------------------------------------------
     async function startCamera() {
       try {
-        stopCamera();
+        stopCamera(false);
         const constraints = {
           video: {
             facingMode: { ideal: facingMode },
@@ -1174,15 +1197,16 @@
         document.getElementById("cameraActiveControls").classList.remove("hidden");
         document.getElementById("flipCameraBtn").classList.remove("hidden");
         document.getElementById("clearImageBtn").classList.add("hidden");
+        document.getElementById("cameraQueueCount").textContent = queuedImages.length;
 
         document.getElementById("scannerStatusDot").className = "w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping";
         document.getElementById("scannerStatusText").textContent = "Live Camera Active";
       } catch (err) {
-        showToast("Camera access unavailable or denied. You can upload a photo or use a Demo Scan preset.", "error");
+        showToast("Camera access unavailable or denied. You can upload photos or use a Demo Scan preset.", "error");
       }
     }
 
-    function stopCamera() {
+    function stopCamera(restorePreview = true) {
       if (activeStream) {
         activeStream.getTracks().forEach((track) => track.stop());
         activeStream = null;
@@ -1193,6 +1217,10 @@
       document.getElementById("cameraActiveControls").classList.add("hidden");
       document.getElementById("defaultInputControls").classList.remove("hidden");
       document.getElementById("flipCameraBtn").classList.add("hidden");
+
+      if (restorePreview && queuedImages.length > 0) {
+        selectQueuedImage(selectedQueueIndex);
+      }
     }
 
     function toggleCameraFacing() {
@@ -1200,7 +1228,7 @@
       startCamera();
     }
 
-    function resizeImageSourceToDataUrl(source, maxDim = 1280, quality = 0.85) {
+    function resizeImageSourceToDataUrl(source, maxDim = 960, quality = 0.80) {
       const canvas = document.getElementById("captureCanvas");
       let width = source.videoWidth || source.naturalWidth || source.width;
       let height = source.videoHeight || source.naturalHeight || source.height;
@@ -1222,35 +1250,186 @@
       return canvas.toDataURL("image/jpeg", quality);
     }
 
-    function capturePhotoFromVideo() {
+    function capturePhotoFromVideo(keepCameraOpen = false) {
       const video = document.getElementById("cameraVideo");
       if (!video || !video.videoWidth) return;
 
-      const dataUrl = resizeImageSourceToDataUrl(video, 1280, 0.85);
-      stopCamera();
-      setSpecimenImage(dataUrl, "image/jpeg");
-      analyzeCurrentSpecimen();
+      const dataUrl = resizeImageSourceToDataUrl(video, 960, 0.80);
+      addImagesToQueue([{
+        id: "cam-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+        dataUrl,
+        base64: dataUrl.split(",")[1],
+        mimeType: "image/jpeg",
+        label: `Capture #${queuedImages.length + 1}`
+      }], keepCameraOpen);
+
+      if (keepCameraOpen) {
+        document.getElementById("cameraQueueCount").textContent = queuedImages.length;
+        showToast(`Snapped photo #${queuedImages.length} to queue!`, "success");
+      } else {
+        stopCamera(true);
+        analyzeCurrentSpecimen();
+      }
     }
 
-    function handleImageUpload(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
+    function handleDragOver(e) {
+      e.preventDefault();
+      document.getElementById("dropZoneStage").classList.add("ring-2", "ring-brass-400", "bg-royal-900/60");
+    }
 
-      stopCamera();
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        const img = new Image();
-        img.onload = function () {
-          const compressedDataUrl = resizeImageSourceToDataUrl(img, 1280, 0.85);
-          setSpecimenImage(compressedDataUrl, "image/jpeg");
-          showToast("Image optimized & loaded! Click 'Identify & Valuate Specimen' to scan.", "info");
-        };
-        img.onerror = function () {
-          showToast("Could not decode image file. Please try a JPG or PNG photo.", "error");
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
+    function handleDragLeave(e) {
+      e.preventDefault();
+      document.getElementById("dropZoneStage").classList.remove("ring-2", "ring-brass-400", "bg-royal-900/60");
+    }
+
+    function handleDropFiles(e) {
+      e.preventDefault();
+      document.getElementById("dropZoneStage").classList.remove("ring-2", "ring-brass-400", "bg-royal-900/60");
+      const files = Array.from(e.dataTransfer?.files || []).filter((f) => f.type.startsWith("image/"));
+      if (files.length > 0) {
+        processFileList(files, queuedImages.length > 0);
+      }
+    }
+
+    function handleImageUpload(event, append = false) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+      stopCamera(false);
+      processFileList(files, append);
+      event.target.value = "";
+    }
+
+    async function processFileList(files, append = false) {
+      const MAX_BATCH = 12;
+      const incoming = files.slice(0, MAX_BATCH);
+      if (files.length > MAX_BATCH) {
+        showToast(`Loaded first ${MAX_BATCH} photos (max ${MAX_BATCH} per batch).`, "info");
+      }
+
+      const decodeFile = (file) =>
+        new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+              const compressedDataUrl = resizeImageSourceToDataUrl(img, 960, 0.80);
+              resolve({
+                id: "up-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+                dataUrl: compressedDataUrl,
+                base64: compressedDataUrl.split(",")[1],
+                mimeType: "image/jpeg",
+                label: file.name
+              });
+            };
+            img.onerror = () => resolve(null);
+            img.src = e.target.result;
+          };
+          reader.onerror = () => resolve(null);
+          reader.readAsDataURL(file);
+        });
+
+      const processed = (await Promise.all(incoming.map(decodeFile))).filter(Boolean);
+      if (!processed.length) {
+        showToast("Could not decode image files. Please use JPG, PNG, or WEBP.", "error");
+        return;
+      }
+
+      if (!append) {
+        queuedImages = [];
+      }
+      addImagesToQueue(processed, false);
+      showToast(
+        processed.length > 1
+          ? `${processed.length} photos compressed & queued! Click 'Identify & Valuate' to scan all.`
+          : "Photo compressed & ready! Click 'Identify & Valuate Specimen'.",
+        "info"
+      );
+    }
+
+    function addImagesToQueue(items, stayInCamera = false) {
+      queuedImages.push(...items);
+      selectedQueueIndex = queuedImages.length - 1;
+      renderBatchQueueUI(stayInCamera);
+    }
+
+    function removeQueuedImage(index, event) {
+      if (event) event.stopPropagation();
+      queuedImages.splice(index, 1);
+      if (queuedImages.length === 0) {
+        resetScanner();
+        return;
+      }
+      if (selectedQueueIndex >= queuedImages.length) {
+        selectedQueueIndex = queuedImages.length - 1;
+      }
+      renderBatchQueueUI(false);
+    }
+
+    function selectQueuedImage(index) {
+      if (!queuedImages[index]) return;
+      selectedQueueIndex = index;
+      const item = queuedImages[index];
+      currentImageDataUrl = item.dataUrl;
+
+      const img = document.getElementById("previewImage");
+      img.src = item.dataUrl;
+      img.classList.remove("hidden");
+
+      document.getElementById("emptyViewportState").classList.add("hidden");
+      document.getElementById("clearImageBtn").classList.remove("hidden");
+
+      const badge = document.getElementById("viewportQueueBadge");
+      if (queuedImages.length > 1) {
+        badge.textContent = `Photo ${index + 1} of ${queuedImages.length}`;
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+      renderBatchThumbnails();
+    }
+
+    function renderBatchQueueUI(stayInCamera = false) {
+      const count = queuedImages.length;
+      const analyzeBtn = document.getElementById("analyzeSpecimenBtn");
+      const analyzeLabel = document.getElementById("analyzeBtnLabel");
+
+      analyzeBtn.disabled = count === 0;
+      analyzeLabel.textContent =
+        count > 1 ? `Identify & Valuate All (${count} Photos)` : "Identify & Valuate Specimen";
+
+      const strip = document.getElementById("batchQueueStrip");
+      if (count > 0) {
+        strip.classList.remove("hidden");
+        document.getElementById("queueCountLabel").textContent = count;
+        document.getElementById("scannerStatusDot").className = "w-2.5 h-2.5 rounded-full bg-brass-400";
+        document.getElementById("scannerStatusText").textContent =
+          count > 1 ? `${count} Photos Queued` : "Specimen Loaded";
+      } else {
+        strip.classList.add("hidden");
+      }
+
+      renderBatchThumbnails();
+      if (!stayInCamera && count > 0) {
+        selectQueuedImage(selectedQueueIndex);
+      }
+    }
+
+    function renderBatchThumbnails() {
+      const container = document.getElementById("batchThumbnailsContainer");
+      container.innerHTML = "";
+      queuedImages.forEach((item, idx) => {
+        const isSelected = idx === selectedQueueIndex;
+        const wrap = document.createElement("div");
+        wrap.onclick = () => selectQueuedImage(idx);
+        wrap.className = `relative flex-shrink-0 w-12 h-12 rounded-lg overflow-hidden cursor-pointer border-2 transition-all ${
+          isSelected ? "border-brass-400 scale-105" : "border-slate-700 opacity-75 hover:opacity-100"
+        }`;
+        wrap.innerHTML = `
+          <img src="${item.dataUrl}" alt="Queued ${idx + 1}" class="w-full h-full object-cover" />
+          <button onclick="removeQueuedImage(${idx}, event)" class="absolute top-0 right-0 bg-royal-950/90 text-rose-400 hover:text-rose-300 text-[10px] font-bold px-1 leading-tight" title="Remove">×</button>
+        `;
+        container.appendChild(wrap);
+      });
     }
 
     function loadDemoPreset() {
@@ -1259,7 +1438,7 @@
         showToast("Please select a UK coin or note specimen from the dropdown first.", "info");
         return;
       }
-      stopCamera();
+      stopCamera(false);
       const canvas = document.getElementById("captureCanvas");
       canvas.width = 640;
       canvas.height = 640;
@@ -1267,37 +1446,35 @@
       DEMO_SPECIMENS[key].drawFn(ctx, 640, 640);
 
       const dataUrl = canvas.toDataURL("image/png");
-      setSpecimenImage(dataUrl, "image/png");
+      queuedImages = [{
+        id: "demo-" + Date.now(),
+        dataUrl,
+        base64: dataUrl.split(",")[1],
+        mimeType: "image/png",
+        label: DEMO_SPECIMENS[key].label
+      }];
+      selectedQueueIndex = 0;
+      renderBatchQueueUI(false);
       analyzeCurrentSpecimen(key);
     }
 
-    function setSpecimenImage(dataUrl, mimeType) {
-      currentImageDataUrl = dataUrl;
-      currentImageMimeType = mimeType;
-      currentImageBase64 = dataUrl.split(",")[1];
-
-      const img = document.getElementById("previewImage");
-      img.src = dataUrl;
-      img.classList.remove("hidden");
-
-      document.getElementById("emptyViewportState").classList.add("hidden");
-      document.getElementById("clearImageBtn").classList.remove("hidden");
-      document.getElementById("analyzeSpecimenBtn").disabled = false;
-
-      document.getElementById("scannerStatusDot").className = "w-2.5 h-2.5 rounded-full bg-brass-400";
-      document.getElementById("scannerStatusText").textContent = "Specimen Loaded";
-    }
-
     function resetScanner() {
-      stopCamera();
-      currentImageBase64 = null;
+      stopCamera(false);
+      queuedImages = [];
+      selectedQueueIndex = 0;
+      batchAnalysisResults = [];
+      activeBatchResultIndex = 0;
       currentImageDataUrl = null;
       currentAnalysisResult = null;
 
       document.getElementById("previewImage").classList.add("hidden");
+      document.getElementById("viewportQueueBadge").classList.add("hidden");
+      document.getElementById("batchQueueStrip").classList.add("hidden");
+      document.getElementById("batchSummaryPanel").classList.add("hidden");
       document.getElementById("emptyViewportState").classList.remove("hidden");
       document.getElementById("clearImageBtn").classList.add("hidden");
       document.getElementById("analyzeSpecimenBtn").disabled = true;
+      document.getElementById("analyzeBtnLabel").textContent = "Identify & Valuate Specimen";
       document.getElementById("fileUploadInput").value = "";
       document.getElementById("demoPresetSelect").value = "";
 
@@ -1306,34 +1483,162 @@
     }
 
     // -----------------------------------------------------------------------
-    // 5. GEMINI AI VISION ANALYSIS & STRUCTURED VALUATION
+    // 5. FAST PARALLEL GEMINI AI VISION & MULTI-SPECIMEN EXTRACTION
     // -----------------------------------------------------------------------
-    async function fetchWithBackoff(url, options, maxRetries = 3) {
-      let delay = 1000;
-      for (let attempt = 0; attempt < maxRetries; attempt++) {
-        const response = await fetch(url, options);
-        if (response.ok) return response;
-        let errDetail = `HTTP ${response.status}`;
+    async function fetchWithBackoff(url, options, maxRetries = 2) {
+      let delay = 800;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 22000);
         try {
-          const errJson = await response.json();
-          if (errJson?.error?.message) {
-            errDetail = errJson.error.message;
-          }
-        } catch (_) {}
+          const response = await fetch(url, { ...options, signal: controller.signal });
+          clearTimeout(timeoutId);
+          if (response.ok) return response;
 
-        if (response.status === 429 || response.status >= 500) {
-          if (attempt === maxRetries - 1) throw new Error(errDetail);
+          let errDetail = `HTTP ${response.status}`;
+          try {
+            const errJson = await response.json();
+            if (errJson?.error?.message) errDetail = errJson.error.message;
+          } catch (_) {}
+
+          if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+            await new Promise((r) => setTimeout(r, delay));
+            delay *= 2;
+            continue;
+          }
+          throw new Error(errDetail);
+        } catch (err) {
+          clearTimeout(timeoutId);
+          if (err.name === "AbortError") {
+            throw new Error("Request timed out (22s). Try a faster model or fewer photos.");
+          }
+          if (attempt === maxRetries) throw err;
           await new Promise((r) => setTimeout(r, delay));
           delay *= 2;
-        } else {
-          throw new Error(errDetail);
         }
       }
       throw new Error("Service temporarily busy. Please try again.");
     }
 
+    async function analyzeSingleImageItem(imageItem, demoKey = null, activeKey = "") {
+      const systemPrompt = `You are a Master British Numismatist and Royal Mint / Bank of England Specialist.
+Examine the image carefully. If the photo shows ONE UK coin/banknote OR MULTIPLE UK coins/banknotes laid out together, identify EVERY distinct UK coin or banknote visible in the image as a separate item in the "specimens" array.
+For each specimen provide: denomination, year, monarch, issue/series, mintage/circulation rarity, rare features/die errors/mule strikes/edge lettering anomalies/serial prefixes (e.g. AA01, AK47), and realistic UK collector market valuations in GBP (£) for Circulated and Uncirculated/Mint conditions.`;
+
+      const userPrompt = demoKey
+        ? `Analyze this UK numismatic specimen (${DEMO_SPECIMENS[demoKey]?.label || "UK specimen"}) and return all detected specimens.`
+        : `Identify and valuate every UK coin or banknote visible in this photo.`;
+
+      const generationConfig = {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: "OBJECT",
+          properties: {
+            specimens: {
+              type: "ARRAY",
+              description: "One entry per distinct UK coin or banknote visible in the photo",
+              items: {
+                type: "OBJECT",
+                properties: {
+                  itemType: { type: "STRING", description: "'coin' or 'note'" },
+                  categoryBadge: { type: "STRING", description: "Short badge e.g. '50p Coin', '£2 Coin', '£10 Note'" },
+                  designTitle: { type: "STRING", description: "Full name of the coin or banknote issue" },
+                  denomination: { type: "STRING", description: "Face value e.g. '50 Pence (£0.50)'" },
+                  yearAndMonarch: { type: "STRING", description: "Year and Monarch e.g. '2009 • Queen Elizabeth II'" },
+                  mintageOrIssue: { type: "STRING", description: "Mintage figure or print run info" },
+                  designer: { type: "STRING", description: "Engraver or designer name" },
+                  hasRareErrorOrFeature: { type: "BOOLEAN", description: "True if notable rare issue, error, or valuable serial" },
+                  rarityScore: { type: "INTEGER", description: "Rarity score 1 to 100" },
+                  rarityLabel: { type: "STRING", description: "e.g. 'Common Face Value', 'Scarce', 'Rare', 'Ultra Rare'" },
+                  circulatedValueGBP: { type: "STRING", description: "Circulated value range e.g. '£140 – £180'" },
+                  uncirculatedValueGBP: { type: "STRING", description: "Mint value range e.g. '£220 – £320'" },
+                  circulatedNumericMid: { type: "NUMBER", description: "Numeric midpoint in GBP" },
+                  uncirculatedNumericMax: { type: "NUMBER", description: "Numeric upper mint value in GBP" },
+                  rareFeatureAnalysis: { type: "STRING", description: "Concise explanation of rare features, errors, or serials" },
+                  inspectionTips: {
+                    type: "ARRAY",
+                    items: { type: "STRING" },
+                    description: "2 to 3 concise collector inspection checks"
+                  }
+                },
+                required: [
+                  "itemType",
+                  "categoryBadge",
+                  "designTitle",
+                  "denomination",
+                  "yearAndMonarch",
+                  "mintageOrIssue",
+                  "designer",
+                  "hasRareErrorOrFeature",
+                  "rarityScore",
+                  "rarityLabel",
+                  "circulatedValueGBP",
+                  "uncirculatedValueGBP",
+                  "circulatedNumericMid",
+                  "uncirculatedNumericMax",
+                  "rareFeatureAnalysis",
+                  "inspectionTips"
+                ]
+              }
+            }
+          },
+          required: ["specimens"]
+        }
+      };
+
+      // Use low thinking budget/level on supported models for fast response times
+      if (GEMINI_MODEL.startsWith("gemini-4") || GEMINI_MODEL.startsWith("gemini-3")) {
+        generationConfig.thinkingConfig = { thinkingLevel: "LOW" };
+      }
+
+      const payload = {
+        contents: [
+          {
+            role: "user",
+            parts: [
+              { text: userPrompt },
+              {
+                inlineData: {
+                  mimeType: imageItem.mimeType,
+                  data: imageItem.base64
+                }
+              }
+            ]
+          }
+        ],
+        systemInstruction: {
+          parts: [{ text: systemPrompt }]
+        },
+        generationConfig
+      };
+
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(activeKey)}`;
+      const response = await fetchWithBackoff(apiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      const result = await response.json();
+      const candidate = result?.candidates?.[0];
+      if (candidate?.finishReason && candidate.finishReason !== "STOP") {
+        throw new Error(`Incomplete scan (${candidate.finishReason}).`);
+      }
+      const rawText = candidate?.content?.parts?.[0]?.text;
+      if (!rawText) throw new Error("Empty response from AI vision engine.");
+
+      const cleanJsonText = rawText.replace(/^```json\s*/i, "").replace(/```\s*$/, "").trim();
+      const parsed = JSON.parse(cleanJsonText);
+      const list = Array.isArray(parsed.specimens) ? parsed.specimens : [parsed];
+      return list.map((spec) => ({
+        ...spec,
+        thumbnail: imageItem.dataUrl,
+        sourceLabel: imageItem.label
+      }));
+    }
+
     async function analyzeCurrentSpecimen(demoKey = null) {
-      if (!currentImageBase64) {
+      if (queuedImages.length === 0) {
         showToast("Please capture, upload, or load a demo specimen first.", "error");
         return;
       }
@@ -1347,106 +1652,79 @@
 
       const overlay = document.getElementById("scanningOverlay");
       const analyzeBtn = document.getElementById("analyzeSpecimenBtn");
+      const progressWrap = document.getElementById("batchProgressWrap");
+      const progressBar = document.getElementById("batchProgressBar");
+      const progressText = document.getElementById("batchProgressText");
+
       overlay.classList.remove("hidden");
       analyzeBtn.disabled = true;
-      document.getElementById("scannerStatusText").textContent = "Analyzing with AI...";
 
-      const systemPrompt = `You are a Master British Numismatist and Royal Mint / Bank of England Specialist.
-Analyze the provided image of a UK coin or banknote. Identify its exact denomination, year, monarch, commemorative issue or series, mintage/circulation rarity, and any rare features, die errors, mule strikes, edge lettering anomalies, or valuable polymer serial prefixes (such as AA01, AK47, radar, binary, or low serial numbers).
-Provide realistic UK collector market valuations in GBP (£) for both Circulated and Uncirculated/Mint conditions. If the image is unclear or not a UK coin/note, politely note what is visible and offer guidance.`;
+      const total = queuedImages.length;
+      let completed = 0;
+      const allDetected = [];
+      const errors = [];
 
-      const userPrompt = demoKey
-        ? `Analyze this UK numismatic specimen (${DEMO_SPECIMENS[demoKey]?.label || "UK specimen"}) and return a complete numismatic valuation report.`
-        : `Examine this UK coin or banknote carefully for its denomination, year, design, rare features, minting errors, or serial number patterns, and provide a full valuation report in GBP (£).`;
+      if (total > 1) {
+        document.getElementById("scanOverlayTitle").textContent = `Batch Scanning ${total} Photos...`;
+        document.getElementById("scanOverlaySub").textContent = "Parallel AI valuation in progress";
+        progressWrap.classList.remove("hidden");
+        progressBar.style.width = "5%";
+        progressText.textContent = `0 / ${total} photos processed`;
+      } else {
+        document.getElementById("scanOverlayTitle").textContent = "Examining Specimen...";
+        document.getElementById("scanOverlaySub").textContent = "Checking Royal Mint dies, mintage & errors";
+        progressWrap.classList.add("hidden");
+      }
 
-      const payload = {
-        contents: [
-          {
-            role: "user",
-            parts: [
-              { text: userPrompt },
-              {
-                inlineData: {
-                  mimeType: currentImageMimeType,
-                  data: currentImageBase64
-                }
-              }
-            ]
-          }
-        ],
-        systemInstruction: {
-          parts: [{ text: systemPrompt }]
-        },
-        generationConfig: {
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: "OBJECT",
-            properties: {
-              itemType: { type: "STRING", description: "Either 'coin' or 'note'" },
-              categoryBadge: { type: "STRING", description: "Short badge e.g. '50p Coin', '£2 Coin', '2p Error', '£10 Polymer Note'" },
-              designTitle: { type: "STRING", description: "Full name of the coin or banknote issue" },
-              denomination: { type: "STRING", description: "Face value e.g. '50 Pence (£0.50)' or '£10 Banknote'" },
-              yearAndMonarch: { type: "STRING", description: "Year and Monarch e.g. '2009 • Queen Elizabeth II'" },
-              mintageOrIssue: { type: "STRING", description: "Mintage figure or print run info e.g. '210,000' or 'AA01 First Prefix'" },
-              designer: { type: "STRING", description: "Engraver or designer name" },
-              hasRareErrorOrFeature: { type: "BOOLEAN", description: "True if it is a notable rare issue, error, or valuable serial" },
-              rarityScore: { type: "INTEGER", description: "Rarity score from 1 to 100" },
-              rarityLabel: { type: "STRING", description: "e.g. 'Common Face Value', 'Scarce', 'Rare', 'Ultra Rare', 'Major Mint Error'" },
-              circulatedValueGBP: { type: "STRING", description: "Estimated circulated market value range in GBP e.g. '£140 – £180'" },
-              uncirculatedValueGBP: { type: "STRING", description: "Estimated mint/uncirculated market value range in GBP e.g. '£220 – £320'" },
-              circulatedNumericMid: { type: "NUMBER", description: "Numeric midpoint in GBP for portfolio tracking e.g. 160" },
-              uncirculatedNumericMax: { type: "NUMBER", description: "Numeric upper mint value in GBP for portfolio tracking e.g. 320" },
-              rareFeatureAnalysis: { type: "STRING", description: "Detailed explanation of the rare features, mint errors, or serial patterns" },
-              inspectionTips: {
-                type: "ARRAY",
-                items: { type: "STRING" },
-                description: "2 to 4 actionable things the collector should inspect closely"
-              }
-            },
-            required: [
-              "itemType",
-              "categoryBadge",
-              "designTitle",
-              "denomination",
-              "yearAndMonarch",
-              "mintageOrIssue",
-              "designer",
-              "hasRareErrorOrFeature",
-              "rarityScore",
-              "rarityLabel",
-              "circulatedValueGBP",
-              "uncirculatedValueGBP",
-              "circulatedNumericMid",
-              "uncirculatedNumericMax",
-              "rareFeatureAnalysis",
-              "inspectionTips"
-            ]
+      document.getElementById("scannerStatusText").textContent =
+        total > 1 ? `Scanning ${total} photos...` : "Analyzing with AI...";
+
+      // Process in parallel worker pool (concurrency = 3) for maximum throughput without rate-limit spikes
+      const CONCURRENCY = 3;
+      let cursor = 0;
+
+      const worker = async () => {
+        while (cursor < total) {
+          const idx = cursor++;
+          const imgItem = queuedImages[idx];
+          try {
+            const specimens = await analyzeSingleImageItem(imgItem, demoKey, activeKey);
+            allDetected.push(...specimens);
+          } catch (err) {
+            errors.push(`Photo ${idx + 1}: ${err.message}`);
+          } finally {
+            completed++;
+            if (total > 1) {
+              const pct = Math.round((completed / total) * 100);
+              progressBar.style.width = `${pct}%`;
+              progressText.textContent = `${completed} / ${total} photos processed`;
+            }
           }
         }
       };
 
       try {
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(activeKey)}`;
-        const response = await fetchWithBackoff(apiUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
+        await Promise.all(Array.from({ length: Math.min(CONCURRENCY, total) }, () => worker()));
 
-        const result = await response.json();
-        const candidate = result?.candidates?.[0];
-        if (candidate?.finishReason && candidate.finishReason !== "STOP") {
-          throw new Error(`Scan blocked or incomplete (${candidate.finishReason}). Try a clearer photo.`);
+        if (allDetected.length === 0) {
+          throw new Error(errors[0] || "No specimens could be identified.");
         }
-        const rawText = candidate?.content?.parts?.[0]?.text;
-        if (!rawText) throw new Error("Empty response from AI vision engine.");
 
-        // Strip accidental markdown code fences if returned
-        const cleanJsonText = rawText.replace(/^```json\s*/i, "").replace(/```\s*$/, "").trim();
-        const parsed = JSON.parse(cleanJsonText);
-        currentAnalysisResult = parsed;
-        renderAnalysisResult(parsed);
-        showToast("Valuation dossier generated!", "success");
+        batchAnalysisResults = allDetected;
+        activeBatchResultIndex = 0;
+        renderBatchResultsSummary();
+        selectBatchResult(0);
+
+        if (errors.length > 0) {
+          showToast(`Identified ${allDetected.length} item(s), with ${errors.length} photo error(s).`, "info");
+        } else {
+          showToast(
+            allDetected.length > 1
+              ? `Batch complete! ${allDetected.length} specimens identified & valuated.`
+              : "Valuation dossier generated!",
+            "success"
+          );
+        }
       } catch (err) {
         console.error("Britannia Numismatics Scan Error:", err);
         const msg = err?.message || "Unknown network or API error";
@@ -1461,6 +1739,78 @@ Provide realistic UK collector market valuations in GBP (£) for both Circulated
       }
     }
 
+    function renderBatchResultsSummary() {
+      const panel = document.getElementById("batchSummaryPanel");
+      if (batchAnalysisResults.length <= 1) {
+        panel.classList.add("hidden");
+        return;
+      }
+
+      panel.classList.remove("hidden");
+      document.getElementById("batchDetectedCount").textContent = batchAnalysisResults.length;
+
+      const totalCirc = batchAnalysisResults.reduce((sum, s) => sum + (Number(s.circulatedNumericMid) || 0), 0);
+      const totalMint = batchAnalysisResults.reduce((sum, s) => sum + (Number(s.uncirculatedNumericMax) || 0), 0);
+      document.getElementById("batchTotalCircVal").textContent = `£${totalCirc.toLocaleString("en-GB")}`;
+      document.getElementById("batchTotalMintVal").textContent = `£${totalMint.toLocaleString("en-GB")}`;
+
+      const saveAllBtn = document.getElementById("saveAllBatchBtn");
+      saveAllBtn.disabled = false;
+      saveAllBtn.innerHTML = `<span>+ Save All (${batchAnalysisResults.length}) to Vault</span>`;
+
+      const list = document.getElementById("batchResultsList");
+      list.innerHTML = "";
+      batchAnalysisResults.forEach((spec, idx) => {
+        const isActive = idx === activeBatchResultIndex;
+        const btn = document.createElement("button");
+        btn.onclick = () => selectBatchResult(idx);
+        btn.className = `text-left p-2.5 rounded-xl border transition-all flex items-center gap-2.5 ${
+          isActive
+            ? "bg-royal-950 border-brass-400 shadow"
+            : "bg-royal-950/60 border-slate-800 hover:border-slate-700"
+        }`;
+        btn.innerHTML = `
+          <img src="${spec.thumbnail}" alt="" class="w-10 h-10 rounded-lg object-cover bg-royal-900 flex-shrink-0 border border-slate-700" />
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] font-bold uppercase text-brass-400 truncate">${spec.categoryBadge}</span>
+              <span class="text-[10px] font-mono text-emerald-400 font-bold">${spec.circulatedValueGBP}</span>
+            </div>
+            <p class="text-xs font-semibold text-white truncate">${spec.designTitle}</p>
+          </div>
+        `;
+        list.appendChild(btn);
+      });
+    }
+
+    function selectBatchResult(index) {
+      if (!batchAnalysisResults[index]) return;
+      activeBatchResultIndex = index;
+      currentAnalysisResult = batchAnalysisResults[index];
+      currentImageDataUrl = currentAnalysisResult.thumbnail || currentImageDataUrl;
+      renderAnalysisResult(currentAnalysisResult);
+      if (batchAnalysisResults.length > 1) {
+        renderBatchResultsSummary();
+      }
+    }
+
+    function saveAllBatchToVault() {
+      if (!batchAnalysisResults.length) return;
+      const dateStr = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+      const newEntries = batchAnalysisResults.map((spec, idx) => ({
+        id: "item-" + Date.now() + "-" + idx,
+        savedAt: dateStr,
+        ...spec
+      }));
+      vaultItems.unshift(...newEntries);
+      persistVault();
+      updateVaultStats();
+
+      const btn = document.getElementById("saveAllBatchBtn");
+      btn.disabled = true;
+      btn.innerHTML = `<span>✓ Saved All (${newEntries.length})</span>`;
+      showToast(`Added all ${newEntries.length} specimens to My Vault!`, "success");
+    }
     function renderAnalysisResult(data) {
       document.getElementById("resultPlaceholder").classList.add("hidden");
       const card = document.getElementById("resultCard");
