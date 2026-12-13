@@ -160,9 +160,10 @@
       <div class="space-y-2">
         <label for="geminiModelSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Vision Model</label>
         <select id="geminiModelSelect" class="w-full bg-royal-950 border border-slate-700 focus:border-brass-500 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none">
-          <option value="gemini-2.5-flash">gemini-2.5-flash (Recommended — Fast &amp; Accurate)</option>
-          <option value="gemini-2.5-pro">gemini-2.5-pro (Deep Numismatic Detail)</option>
-          <option value="gemini-2.0-flash">gemini-2.0-flash (Legacy Fast)</option>
+          <option value="gemini-4-hydrogen">gemini-4-hydrogen (Recommended — Fast &amp; Free Tier)</option>
+          <option value="gemini-3.8-flash">gemini-3.8-flash (High Accuracy Vision)</option>
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Ultra-Fast / High Quota)</option>
+          <option value="gemini-4-neon">gemini-4-neon (Flagship Speed &amp; Detail)</option>
         </select>
       </div>
       <div class="flex items-center justify-end gap-2.5 pt-2">
@@ -615,7 +616,13 @@
   <script>
     // Gemini API Configuration (Supports runtime key, hardcoded key, or user-entered key in localStorage)
     const DEFAULT_API_KEY = "";
-    let GEMINI_MODEL = localStorage.getItem("britannia_gemini_model") || "gemini-2.5-flash";
+    const RETIRED_MODELS = ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", "gemini-3-flash-preview"];
+    let storedModel = localStorage.getItem("britannia_gemini_model");
+    if (!storedModel || RETIRED_MODELS.includes(storedModel)) {
+      storedModel = "gemini-4-hydrogen";
+      localStorage.setItem("britannia_gemini_model", storedModel);
+    }
+    let GEMINI_MODEL = storedModel;
 
     function getActiveApiKey() {
       const stored = (localStorage.getItem("britannia_gemini_api_key") || "").trim();
@@ -637,7 +644,11 @@
 
     function openApiKeyModal() {
       document.getElementById("geminiApiKeyInput").value = getActiveApiKey();
-      document.getElementById("geminiModelSelect").value = GEMINI_MODEL;
+      const selectEl = document.getElementById("geminiModelSelect");
+      selectEl.value = GEMINI_MODEL;
+      if (!selectEl.value) {
+        selectEl.value = "gemini-4-hydrogen";
+      }
       document.getElementById("apiKeyModal").classList.remove("hidden");
     }
 
