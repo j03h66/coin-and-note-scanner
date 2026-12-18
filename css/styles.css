@@ -1,0 +1,53 @@
+/* Custom animations for scanner laser & royal numismatic sheen */
+@keyframes scanLine {
+  0% { top: 6%; opacity: 0.2; }
+  50% { top: 90%; opacity: 1; }
+  100% { top: 6%; opacity: 0.2; }
+}
+.animate-scan-laser {
+  animation: scanLine 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes pulseGold {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.4); }
+  50% { box-shadow: 0 0 22px 4px rgba(212, 175, 55, 0.25); }
+}
+.glow-brass {
+  animation: pulseGold 3s infinite;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0F172A;
+}
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #D4AF37;
+}
+
+.coin-shimmer {
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.16) 0%, rgba(255, 255, 255, 0.04) 50%, rgba(212, 175, 55, 0.12) 100%);
+}
+
+/* Mobile safe-area padding & tap comfort */
+.pb-safe {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem);
+}
+.main-mobile-pad {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 5.5rem);
+}
+@media (min-width: 768px) {
+  .main-mobile-pad {
+    padding-bottom: 2rem;
+  }
+}
+button, label[for], select, input {
+  touch-action: manipulation;
+}
