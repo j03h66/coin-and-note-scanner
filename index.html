@@ -230,6 +230,48 @@
     </div>
   </div>
 
+  <!-- No Local Match Popup Modal (Offers Characteristic Re-Check or AI API Lookup) -->
+  <div id="apiFallbackModal" class="hidden fixed inset-0 z-50 bg-royal-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-royal-900 border border-amber-500/45 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-500/40 mb-1.5">
+            Local DB Check Complete
+          </span>
+          <h3 class="font-serif text-lg font-bold text-white">No Characteristic Match Found</h3>
+        </div>
+        <button onclick="closeApiFallbackModal()" class="text-slate-400 hover:text-white text-sm font-bold px-2 py-1">✕</button>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed">
+        The scan didn&rsquo;t match any coin or banknote in your <strong class="text-white">offline database</strong> by filename or known characteristics. You can enter a quick detail below to re-check locally, or run the <strong class="text-brass-300">AI API Lookup</strong>.
+      </p>
+
+      <!-- Quick Local Characteristic Re-Check -->
+      <div class="bg-royal-950/90 border border-slate-800 rounded-xl p-3 space-y-2">
+        <label for="fallbackTraitInput" class="block text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
+          Re-check Local Database (Optional)
+        </label>
+        <div class="flex gap-2">
+          <input id="fallbackTraitInput" type="text" onkeydown="if(event.key==='Enter') retryLocalDbFromModal()" placeholder="e.g. Kew, 1983 2p, 2011, AA01, CA01..." class="flex-1 bg-royal-900 border border-slate-700 focus:border-emerald-400 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none" />
+          <button onclick="retryLocalDbFromModal()" class="px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-royal-950 font-bold text-xs whitespace-nowrap transition-all">
+            Check DB
+          </button>
+        </div>
+        <p id="fallbackModalInlineMsg" class="hidden text-[11px] text-rose-300"></p>
+      </div>
+
+      <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 pt-1">
+        <button onclick="closeApiFallbackModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-colors">
+          Cancel
+        </button>
+        <button onclick="confirmApiFallbackScan()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-brass-500 to-brass-400 hover:from-brass-400 hover:to-brass-300 text-royal-950 text-xs sm:text-sm font-bold shadow-lg flex items-center justify-center gap-1.5 transition-all">
+          <span>Run AI API Check →</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Main Content Container -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 pt-4 sm:pt-8 main-mobile-pad">
 
@@ -271,6 +313,44 @@
               </button>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- LOCAL-FIRST DATABASE LOOKUP (Instant • Offline • No API Key Needed) -->
+      <div class="bg-royal-900 border border-emerald-500/35 rounded-2xl p-4 sm:p-5 shadow-xl space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                Step 1 • Instant Offline DB
+              </span>
+              <h3 class="font-serif text-sm sm:text-base font-bold text-white">Local Database Check (No API Required)</h3>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">
+              Type a coin name, year, error, or note serial prefix (e.g., <span class="font-mono text-slate-300">Kew</span>, <span class="font-mono text-slate-300">1983</span>, <span class="font-mono text-slate-300">2008 20p</span>, <span class="font-mono text-slate-300">AA01</span>, <span class="font-mono text-slate-300">AK47</span>, <span class="font-mono text-slate-300">Salmon</span>). If it isn&rsquo;t in the database, we&rsquo;ll offer the AI API lookup.
+            </p>
+          </div>
+          <span id="localDbCountBadge" class="text-[11px] font-mono text-emerald-300 bg-royal-950 border border-emerald-500/30 px-2.5 py-1 rounded-lg whitespace-nowrap self-start sm:self-center">
+            18 Verified Records
+          </span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <div class="relative flex-1">
+            <input id="localDbQueryInput" type="text" oninput="runLocalDbSearch(false)" onkeydown="if(event.key==='Enter') runLocalDbSearch(true)" placeholder="Search coin, year, error, or serial prefix (e.g. Kew 2009, AA01, 1983 2p)..." class="w-full bg-royal-950 border border-slate-700 focus:border-emerald-400 rounded-xl pl-9 pr-3 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none transition-all" />
+            <svg class="w-4 h-4 text-slate-500 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8" />
+              <path stroke-linecap="round" d="M21 21l-4.35-4.35" />
+            </svg>
+          </div>
+          <button onclick="runLocalDbSearch(true)" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-royal-950 font-bold text-xs sm:text-sm shadow transition-all whitespace-nowrap">
+            Check Database
+          </button>
+        </div>
+
+        <!-- Quick instant match results / API fallback banner -->
+        <div id="localDbResultsArea" class="hidden pt-1 space-y-2">
+          <!-- Populated dynamically -->
         </div>
       </div>
 
@@ -1132,6 +1212,150 @@
         designer: "Bank of England",
         keyTrait: "First-issue Churchill £5 polymer notes featuring the sought-after 'AK47' serial prefix alongside 'AA01'.",
         inspectionTip: "Look at the serial prefix; 'AK47' combined with repeating digits (e.g., AK47 777777) commands substantial collector premiums."
+      },
+      {
+        id: "charles5-ca01",
+        category: "Banknote",
+        type: "note",
+        title: "King Charles III £5 Polymer Note (CA01 Prefix)",
+        year: "2024",
+        monarch: "King Charles III",
+        mintage: "First 999,999 Notes",
+        circulatedValue: "£15 – £30",
+        mintValue: "£45 – £150+",
+        rarityScore: 86,
+        rarityLabel: "First Monarch Run",
+        designer: "Bank of England",
+        keyTrait: "First-issue King Charles III £5 polymer notes featuring the 'CA01' serial prefix. Low serial numbers under 001000 carry strong premiums.",
+        inspectionTip: "Check the back right side for 'CA01'. Crisp, uncreased notes command significantly higher prices."
+      },
+      {
+        id: "turing-50-aa01",
+        category: "Banknote",
+        type: "note",
+        title: "Alan Turing £50 Polymer Note (AA01 Prefix)",
+        year: "2021",
+        monarch: "Queen Elizabeth II",
+        mintage: "First Run Polymer £50",
+        circulatedValue: "£65 – £90",
+        mintValue: "£110 – £200+",
+        rarityScore: 85,
+        rarityLabel: "First Run £50",
+        designer: "Bank of England",
+        keyTrait: "Features codebreaker Alan Turing. Early 'AA01' serial prefixes and radar/solid serials are sought by banknote collectors.",
+        inspectionTip: "Check the vertical and horizontal serials on the portrait side for 'AA01' or repeating digits."
+      },
+      {
+        id: "turner-20-aa01",
+        category: "Banknote",
+        type: "note",
+        title: "JMW Turner £20 Polymer Note (AA01 Prefix)",
+        year: "2020",
+        monarch: "Queen Elizabeth II",
+        mintage: "First Run Polymer £20",
+        circulatedValue: "£28 – £45",
+        mintValue: "£60 – £120+",
+        rarityScore: 82,
+        rarityLabel: "First Run Serial",
+        designer: "Bank of England",
+        keyTrait: "First-issue JMW Turner polymer £20 notes bearing the 'AA01' prefix.",
+        inspectionTip: "Always inspect the serial on the reverse (artist portrait) side; avoid creases across the clear foil window."
+      },
+      {
+        id: "football-2011",
+        category: "50p",
+        type: "coin",
+        title: "2011 Olympic Football (Offside Rule) 50p",
+        year: "2011",
+        monarch: "Queen Elizabeth II (4th Portrait)",
+        mintage: "1,125,500",
+        circulatedValue: "£12 – £18",
+        mintValue: "£28 – £45",
+        rarityScore: 84,
+        rarityLabel: "Rare Olympic 50p",
+        designer: "Neil Wolfson",
+        keyTrait: "Explains the offside rule using football diagrams. One of the lowest-mintage circulating London 2012 Olympic 50p coins.",
+        inspectionTip: "Verify the 2011 date on the obverse and sharp diagram lettering around the pitch."
+      },
+      {
+        id: "judo-2011",
+        category: "50p",
+        type: "coin",
+        title: "2011 Olympic Judo 50p",
+        year: "2011",
+        monarch: "Queen Elizabeth II (4th Portrait)",
+        mintage: "1,161,500",
+        circulatedValue: "£10 – £16",
+        mintValue: "£24 – £38",
+        rarityScore: 82,
+        rarityLabel: "Rare Olympic 50p",
+        designer: "David Cornell",
+        keyTrait: "Depicts two judo competitors in motion. Second-rarest standard Olympic 50p behind Football and Triathlon.",
+        inspectionTip: "Look for clean separation between the athletes' limbs and minimal pocket wear."
+      },
+      {
+        id: "triathlon-2011",
+        category: "50p",
+        type: "coin",
+        title: "2011 Olympic Triathlon 50p",
+        year: "2011",
+        monarch: "Queen Elizabeth II (4th Portrait)",
+        mintage: "1,163,500",
+        circulatedValue: "£10 – £15",
+        mintValue: "£22 – £35",
+        rarityScore: 82,
+        rarityLabel: "Rare Olympic 50p",
+        designer: "Sarah Harvey",
+        keyTrait: "Shows swimming, cycling, and running silhouettes for the London 2012 Games.",
+        inspectionTip: "Check the tiny swimmer lines at the bottom for sharp striking."
+      },
+      {
+        id: "wrestling-2011",
+        category: "50p",
+        type: "coin",
+        title: "2011 Olympic Wrestling 50p",
+        year: "2011",
+        monarch: "Queen Elizabeth II (4th Portrait)",
+        mintage: "1,129,500",
+        circulatedValue: "£12 – £18",
+        mintValue: "£25 – £42",
+        rarityScore: 84,
+        rarityLabel: "Rare Olympic 50p",
+        designer: "Roderick Enriquez",
+        keyTrait: "Dynamic wrestling throw design with one of the lowest mintages in the 2012 Olympic set.",
+        inspectionTip: "Confirm crisp detail around the wrestling mat ring and 2011 date."
+      },
+      {
+        id: "peter-rabbit-2018",
+        category: "50p",
+        type: "coin",
+        title: "2018 Peter Rabbit 50p",
+        year: "2018",
+        monarch: "Queen Elizabeth II (5th Portrait)",
+        mintage: "1,400,000",
+        circulatedValue: "£4 – £8",
+        mintValue: "£15 – £25",
+        rarityScore: 78,
+        rarityLabel: "Scarce Collector Issue",
+        designer: "Emma Noble",
+        keyTrait: "Beatrix Potter series featuring Peter Rabbit holding radishes. Rarer than the 2016 and 2017 issues.",
+        inspectionTip: "Check the date below the Queen's portrait—2018 is much rarer than the 2016 (9.7m) or 2017 (19.9m) editions."
+      },
+      {
+        id: "commonwealth-ni-2002",
+        category: "£2",
+        type: "coin",
+        title: "2002 Commonwealth Games (Northern Ireland) £2",
+        year: "2002",
+        monarch: "Queen Elizabeth II (4th Portrait)",
+        mintage: "485,500",
+        circulatedValue: "£35 – £55",
+        mintValue: "£65 – £110",
+        rarityScore: 93,
+        rarityLabel: "Rarest Circulating £2",
+        designer: "Matthew Boniface",
+        keyTrait: "Lowest-mintage circulating £2 coin ever issued, featuring the Northern Ireland flag emblem.",
+        inspectionTip: "Verify the small flag inside the runner's banner shows the Red Hand of Ulster (Northern Ireland), not England, Scotland, or Wales."
       }
     ];
 
@@ -1379,6 +1603,162 @@
         }
       }
     };
+
+    // -----------------------------------------------------------------------
+    // 2B. LOCAL-FIRST DATABASE LOOKUP ENGINE (Instant, Offline, No API Needed)
+    // -----------------------------------------------------------------------
+    const DEMO_TO_CATALOG_ID = {
+      kew2009: "kew-2009",
+      newpence1983: "newpence-1983",
+      aquatics2011: "aquatics-2011",
+      newton2017: "newton-2017",
+      austenAA01: "austen-aa01",
+      charles5: "charles5-ca01"
+    };
+
+    function parseNumericRange(str) {
+      if (!str) return { mid: 0, max: 0 };
+      const nums = (str.match(/\d[\d,]*/g) || []).map((n) => Number(n.replace(/,/g, "")));
+      if (nums.length === 0) return { mid: 0, max: 0 };
+      if (nums.length === 1) return { mid: nums[0], max: nums[0] };
+      return { mid: Math.round((nums[0] + nums[1]) / 2), max: nums[nums.length - 1] };
+    }
+
+    function catalogItemToAnalysisResult(item, sourceLabel = "Local Verified Database") {
+      const circ = parseNumericRange(item.circulatedValue);
+      const mint = parseNumericRange(item.mintValue);
+      return {
+        itemType: item.type,
+        categoryBadge: item.type === "note" ? "Banknote" : `${item.category} Coin`,
+        designTitle: item.title,
+        denomination: item.category === "Banknote" ? "UK Polymer Banknote" : `${item.category} Decimal Coin`,
+        yearAndMonarch: `${item.year} • ${item.monarch}`,
+        mintageOrIssue: item.mintage,
+        designer: item.designer || "The Royal Mint",
+        hasRareErrorOrFeature: item.rarityScore >= 80,
+        rarityScore: item.rarityScore,
+        rarityLabel: `${item.rarityLabel} (Local DB)`,
+        circulatedValueGBP: item.circulatedValue,
+        uncirculatedValueGBP: item.mintValue,
+        circulatedNumericMid: circ.mid,
+        uncirculatedNumericMax: mint.max,
+        rareFeatureAnalysis: item.keyTrait,
+        inspectionTips: [
+          item.inspectionTip,
+          "Matched instantaneously from the built-in offline UK database (no API call used).",
+          "Want to verify a specific defect or authenticity? Upload a photo and use the optional AI API lookup."
+        ],
+        sourceLabel
+      };
+    }
+
+    function runLocalDbSearch(autoSelectSingle = false) {
+      const input = document.getElementById("localDbQueryInput");
+      const area = document.getElementById("localDbResultsArea");
+      if (!input || !area) return;
+
+      const raw = input.value.trim();
+      const q = raw.toLowerCase();
+      if (!q) {
+        area.classList.add("hidden");
+        area.innerHTML = "";
+        return;
+      }
+
+      const tokens = q.split(/\s+/).filter(Boolean);
+      const matches = UK_RARITY_CATALOG.filter((item) => {
+        const haystack = `${item.title} ${item.category} ${item.year} ${item.monarch} ${item.keyTrait} ${item.rarityLabel} ${item.inspectionTip}`.toLowerCase();
+        return tokens.every((t) => haystack.includes(t));
+      });
+
+      area.classList.remove("hidden");
+
+      if (matches.length === 0) {
+        area.innerHTML = `
+          <div class="bg-amber-950/50 border border-amber-500/40 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-bold text-amber-300">Not found in local database ("${raw.replace(/</g, "&lt;")}")</p>
+              <p class="text-[11px] text-slate-300 mt-0.5">Upload/snap a photo below to run the <strong class="text-white">AI API Lookup</strong> instead, or try broader words like <span class="font-mono">50p</span>, <span class="font-mono">£2</span>, <span class="font-mono">AA01</span>, or <span class="font-mono">2011</span>.</p>
+            </div>
+            <button onclick="document.getElementById('fileUploadInput').click()" class="px-3.5 py-2 rounded-lg bg-brass-500 hover:bg-brass-400 text-royal-950 font-bold text-xs whitespace-nowrap transition-all">
+              Try AI API Lookup →
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      if (autoSelectSingle && matches.length === 1) {
+        selectLocalDbItem(matches[0].id);
+        return;
+      }
+
+      area.innerHTML = matches
+        .slice(0, 6)
+        .map(
+          (item) => `
+        <button onclick="selectLocalDbItem('${item.id}')" class="w-full text-left bg-royal-950/90 hover:bg-royal-800 border border-slate-800 hover:border-emerald-400/60 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3 transition-all">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${item.category}</span>
+              <span class="text-xs sm:text-sm font-bold text-white truncate">${item.title}</span>
+            </div>
+            <p class="text-[11px] text-slate-400 truncate mt-0.5">Mintage: ${item.mintage} • ${item.rarityLabel}</p>
+          </div>
+          <div class="text-right flex-shrink-0">
+            <span class="font-mono text-xs font-bold text-brass-300 block">${item.circulatedValue}</span>
+            <span class="text-[10px] text-emerald-400">Instant Match →</span>
+          </div>
+        </button>`
+        )
+        .join("");
+    }
+
+    function selectLocalDbItem(catalogId) {
+      const item = UK_RARITY_CATALOG.find((c) => c.id === catalogId);
+      if (!item) return;
+
+      const parsed = catalogItemToAnalysisResult(item);
+      currentAnalysisResult = parsed;
+      batchAnalysisResults = [parsed];
+      activeBatchResultIndex = 0;
+
+      document.getElementById("batchSummaryPanel").classList.add("hidden");
+      renderAnalysisResult(parsed);
+      document.getElementById("scannerStatusDot").className = "w-2.5 h-2.5 rounded-full bg-emerald-400";
+      document.getElementById("scannerStatusText").textContent = "Matched in Local DB";
+      showToast(`Instant local database match: ${item.title} (no API call needed!)`, "success");
+    }
+
+    function matchFilenameAgainstLocalDb(label) {
+      if (!label) return null;
+      const lower = label.toLowerCase();
+      const keywordMap = [
+        { k: "kew", id: "kew-2009" },
+        { k: "newpence", id: "newpence-1983" },
+        { k: "new_pence", id: "newpence-1983" },
+        { k: "new-pence", id: "newpence-1983" },
+        { k: "1983", id: "newpence-1983" },
+        { k: "aquatics", id: "aquatics-2011" },
+        { k: "newton", id: "newton-2017" },
+        { k: "undated", id: "undated-2008" },
+        { k: "salmon", id: "salmon-2023" },
+        { k: "aa01", id: "austen-aa01" },
+        { k: "ak47", id: "ak47-fiver" },
+        { k: "ca01", id: "charles5-ca01" },
+        { k: "football", id: "football-2011" },
+        { k: "judo", id: "judo-2011" },
+        { k: "triathlon", id: "triathlon-2011" },
+        { k: "wrestling", id: "wrestling-2011" }
+      ];
+      for (const entry of keywordMap) {
+        if (lower.includes(entry.k)) {
+          return UK_RARITY_CATALOG.find((c) => c.id === entry.id) || null;
+        }
+      }
+      return null;
+    }
+
 
     // -----------------------------------------------------------------------
     // 3. UI & TAB NAVIGATION HELPERS
@@ -1898,15 +2278,147 @@ For each specimen provide: denomination, year, monarch, issue/series, mintage/ci
       }));
     }
 
-    async function analyzeCurrentSpecimen(demoKey = null) {
+    function openApiFallbackModal() {
+      const modal = document.getElementById("apiFallbackModal");
+      const input = document.getElementById("fallbackTraitInput");
+      const inlineMsg = document.getElementById("fallbackModalInlineMsg");
+      if (!modal) return;
+      if (input) input.value = (document.getElementById("localDbQueryInput")?.value || "").trim();
+      if (inlineMsg) {
+        inlineMsg.classList.add("hidden");
+        inlineMsg.textContent = "";
+      }
+      modal.classList.remove("hidden");
+      if (input) setTimeout(() => input.focus(), 80);
+    }
+
+    function closeApiFallbackModal() {
+      const modal = document.getElementById("apiFallbackModal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    function retryLocalDbFromModal() {
+      const input = document.getElementById("fallbackTraitInput");
+      const inlineMsg = document.getElementById("fallbackModalInlineMsg");
+      const raw = (input?.value || "").trim();
+      if (!raw) {
+        if (inlineMsg) {
+          inlineMsg.textContent = "Enter a year, denomination, error, or serial prefix first.";
+          inlineMsg.classList.remove("hidden");
+        }
+        return;
+      }
+
+      const tokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
+      const matches = UK_RARITY_CATALOG.filter((item) => {
+        const haystack = `${item.title} ${item.category} ${item.year} ${item.monarch} ${item.keyTrait} ${item.rarityLabel} ${item.inspectionTip}`.toLowerCase();
+        return tokens.every((t) => haystack.includes(t));
+      });
+
+      if (matches.length === 0) {
+        if (inlineMsg) {
+          inlineMsg.textContent = `No local match for "${raw}". Try the AI API Check instead.`;
+          inlineMsg.classList.remove("hidden");
+        }
+        return;
+      }
+
+      // Sync the main search bar too
+      const mainInput = document.getElementById("localDbQueryInput");
+      if (mainInput) mainInput.value = raw;
+
+      closeApiFallbackModal();
+      if (matches.length === 1) {
+        selectLocalDbItem(matches[0].id);
+      } else {
+        runLocalDbSearch(false);
+        showToast(`Found ${matches.length} possible matches in the local database — pick one above.`, "success");
+      }
+    }
+
+    function confirmApiFallbackScan() {
+      closeApiFallbackModal();
+      analyzeCurrentSpecimen(null, true);
+    }
+
+    function matchTextAgainstLocalDb(text) {
+      if (!text) return null;
+      const tokens = text.toLowerCase().replace(/[_\-\.]+/g, " ").split(/\s+/).filter((t) => t.length >= 2);
+      if (tokens.length === 0) return null;
+      return UK_RARITY_CATALOG.find((item) => {
+        const haystack = `${item.title} ${item.category} ${item.year} ${item.monarch} ${item.keyTrait} ${item.rarityLabel} ${item.inspectionTip}`.toLowerCase();
+        return tokens.every((t) => haystack.includes(t));
+      }) || null;
+    }
+
+    async function analyzeCurrentSpecimen(demoKey = null, bypassLocalDb = false) {
       if (queuedImages.length === 0) {
         showToast("Please capture, upload, or load a demo specimen first.", "error");
         return;
       }
 
+      // STEP 1: Auto-reference local database first before ever calling the API!
+      if (!bypassLocalDb) {
+        if (demoKey && DEMO_TO_CATALOG_ID[demoKey]) {
+          const localItem = UK_RARITY_CATALOG.find((c) => c.id === DEMO_TO_CATALOG_ID[demoKey]);
+          if (localItem) {
+            const parsed = {
+              ...catalogItemToAnalysisResult(localItem, "Local Verified Database (Instant Demo)"),
+              thumbnail: queuedImages[0]?.dataUrl || currentImageDataUrl
+            };
+            currentAnalysisResult = parsed;
+            batchAnalysisResults = [parsed];
+            activeBatchResultIndex = 0;
+            document.getElementById("batchSummaryPanel").classList.add("hidden");
+            renderAnalysisResult(parsed);
+            document.getElementById("scannerStatusDot").className = "w-2.5 h-2.5 rounded-full bg-emerald-400";
+            document.getElementById("scannerStatusText").textContent = "Matched in Local DB";
+            showToast(`Loaded instantly from local database: ${localItem.title}`, "success");
+            return;
+          }
+        }
+
+        // Check queued image labels & any typed characteristics in the Local DB search bar
+        const typedQuery = (document.getElementById("localDbQueryInput")?.value || "").trim();
+        const localMatches = [];
+        for (const imgItem of queuedImages) {
+          const kwMatch = matchFilenameAgainstLocalDb(imgItem.label) || matchTextAgainstLocalDb(typedQuery);
+          if (kwMatch) {
+            localMatches.push({
+              ...catalogItemToAnalysisResult(kwMatch, "Local Database Auto-Match"),
+              thumbnail: imgItem.dataUrl
+            });
+          }
+        }
+
+        if (localMatches.length > 0 && localMatches.length === queuedImages.length) {
+          batchAnalysisResults = localMatches;
+          activeBatchResultIndex = 0;
+          currentAnalysisResult = localMatches[0];
+          renderBatchResultsSummary();
+          selectBatchResult(0);
+          document.getElementById("scannerStatusDot").className = "w-2.5 h-2.5 rounded-full bg-emerald-400";
+          document.getElementById("scannerStatusText").textContent = "Matched in Local DB";
+          showToast(
+            localMatches.length > 1
+              ? `Auto-matched all ${localMatches.length} items in local database (no API call used)!`
+              : `Auto-matched in local database: ${localMatches[0].designTitle}`,
+            "success"
+          );
+          return;
+        }
+
+        // No characteristic match found -> Show popup offering local re-check or AI API check
+        document.getElementById("scannerStatusDot").className = "w-2.5 h-2.5 rounded-full bg-amber-400";
+        document.getElementById("scannerStatusText").textContent = "No Local Match";
+        openApiFallbackModal();
+        return;
+      }
+
+      // STEP 2: User confirmed AI API Lookup from the popup modal
       const activeKey = getActiveApiKey();
       if (!activeKey) {
-        showToast("Gemini API key required. Please enter your API key to scan.", "error");
+        showToast("Gemini API key required for AI photo lookup. Add your key to proceed.", "error");
         openApiKeyModal();
         return;
       }
@@ -2471,6 +2983,8 @@ Analysis: ${d.rareFeatureAnalysis}`;
       updateApiKeyIndicator();
       updateVaultStats();
       renderRarityGuide();
+      const dbBadge = document.getElementById("localDbCountBadge");
+      if (dbBadge) dbBadge.textContent = `${UK_RARITY_CATALOG.length} Verified Records`;
     });
   </script>
 </body>
